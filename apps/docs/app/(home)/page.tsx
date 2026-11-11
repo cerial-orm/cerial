@@ -143,6 +143,30 @@ const stats = [
   { value: 'Apache 2.0', label: 'License' },
 ];
 
+const donations = [
+  { currency: 'Bitcoin (BTC, sats)', network: 'Bitcoin', address: 'bc1qv5s8uglprzeau7kcahyzxmfmz3mm6udl6f8jm7' },
+  {
+    currency: 'Ethereum (ETH) and ERC-20 tokens (USDT, USDC, PEPE)',
+    network: 'Ethereum (ERC-20)',
+    address: '0x7Ff8EFF6f50AB78D5ce0bFE1703caD80eDC72720',
+  },
+  {
+    currency: 'Solana (SOL) and USDC, USDT (SPL)',
+    network: 'Solana (SPL)',
+    address: '5zz2GoavvjH2LGdhhbkMfYhCSiicTQPMEbqkgqUmPkmn',
+  },
+  { currency: 'Tron (TRX) and USDT (TRC-20)', network: 'Tron (TRC-20)', address: 'TRgnkC5Gg8kK6anLLXBab6krHTccidZNiw' },
+  { currency: 'XRP', network: 'XRP Ledger', address: 'rNakYpM37RKp5sLKNJSAU6qqLBJPFxG62n' },
+  {
+    currency: 'Sui (SUI)',
+    network: 'Sui',
+    address: '0xb8bfc91abcf0e08ccc2ff5d7efcf882640b35bd2459ce96cdd28e148d69b5f87',
+  },
+  { currency: 'Dogecoin (DOGE)', network: 'Dogecoin', address: 'DAeNv35ctLJ2ver4BjFcDZHpzTgiBWxFEj' },
+  { currency: 'Litecoin (LTC)', network: 'Litecoin', address: 'ltc1qdj7kmwg3qdya3tghaxqwz0vjr0csx0664nu47e' },
+  { currency: 'Zcash (ZEC)', network: 'Zcash (transparent address)', address: 't1c7xH7MTksa2Cs4XNUsh3emCqd5xFLvWgK' },
+];
+
 const schemaCode = `model User {
   id        Record    @id
   email     Email     @unique
@@ -343,6 +367,52 @@ export default function HomePage() {
             >
               View on GitHub
             </a>
+          </div>
+        </div>
+      </section>
+
+      {/* Support */}
+      <section aria-labelledby="support-heading" className="px-6 py-24">
+        <div className="mx-auto max-w-4xl">
+          <h2 id="support-heading" className="mb-4 text-center text-3xl font-bold tracking-tight">
+            Support Cerial
+          </h2>
+          <p className="mb-10 text-center text-fd-muted-foreground">
+            If this project is useful to you, you can support its development with a crypto donation. Send each token
+            on the network shown in its row: a token sent on a different network is lost. Check the address before
+            sending, since transfers cannot be reversed.
+          </p>
+
+          <div className="rounded-xl border border-fd-border bg-fd-card">
+            <table className="w-full text-left text-sm">
+              <caption className="sr-only">Crypto donation addresses by currency and network</caption>
+              <thead className="border-b border-fd-border text-fd-muted-foreground">
+                <tr>
+                  <th scope="col" className="p-3 font-medium sm:p-4">
+                    Currency
+                  </th>
+                  <th scope="col" className="p-3 font-medium sm:p-4">
+                    Network
+                  </th>
+                  <th scope="col" className="p-3 font-medium sm:p-4">
+                    Address
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {donations.map((d) => (
+                  <tr key={d.address} className="border-b border-fd-border last:border-0 align-top">
+                    <th scope="row" className="p-3 font-medium sm:p-4">
+                      {d.currency}
+                    </th>
+                    <td className="p-3 text-fd-muted-foreground sm:p-4">{d.network}</td>
+                    <td className="p-3 sm:p-4">
+                      <code className="break-all font-mono text-xs select-all">{d.address}</code>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </section>
