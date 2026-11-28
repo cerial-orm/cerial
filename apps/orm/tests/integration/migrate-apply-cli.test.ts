@@ -5,7 +5,7 @@
 
 import { afterAll, describe, expect, test } from 'bun:test';
 import { PassThrough, Readable } from 'node:stream';
-import { writeFile } from 'node:fs/promises';
+import { rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Surreal } from 'surrealdb';
 import { migrateApply } from '../../src/cli/migrate/apply';
@@ -16,7 +16,7 @@ import { buildResolvedSchemaAst } from '../../src/cli/resolvers';
 import { buildSchemaMetadata } from '../../src/cli/schema-metadata';
 import { generatePerModelMigrationCode } from '../../src/generators/migrations/define-generator';
 import { readState } from '../../src/migrations';
-import { mixedProject, removeMixedProjects } from './mixed-merge-project';
+import { mixedProject, ORDERS_MODULE, removeMixedProjects, SHOP_CERIAL } from './mixed-merge-project';
 
 const URL = 'http://127.0.0.1:8000';
 const opened: Surreal[] = [];
@@ -400,6 +400,80 @@ describe('authoring forms', () => {
     expect(await fieldsOf(db, 'note')).toEqual(expect.arrayContaining(['title', 'body']));
     expect((await readState(db, await schemaNameOf(dir, name))).schema?.managedTables).toEqual(['note']);
     expect((await apply(dir, name)).stdout).toContain('Nothing to do');
+  });
+
+  test('a mixed .cerial and .schema.ts project applies every table, then has nothing to do', async () => {
+    const dir = await mixedProject({ 'app/schema.cerial': SHOP_CERIAL, 'app/orders.schema.ts': ORDERS_MODULE });
+    const { db, name } = await scratch('mixed');
+    const result = await apply(dir, name);
+
+    expect(result.stderr).toBe('');
+    expect(result.exitCode).toBe(0);
+    expect(await tablesOf(db)).toEqual(expect.arrayContaining(['customer', 'shop', 'purchase']));
+    expect((await readState(db, await schemaNameOf(dir, name))).schema?.managedTables?.slice().sort()).toEqual([
+      'customer',
+      'purchase',
+      'shop',
+    ]);
+    const second = await apply(dir, name);
+    expect(second.exitCode).toBe(0);
+    expect(second.stdout).toContain('Nothing to do');
+  });
+
+  test('a mixed project with a table missing from the database is not "nothing to do"', async () => {
+    const dir = await mixedProject({ 'app/schema.cerial': SHOP_CERIAL, 'app/orders.schema.ts': ORDERS_MODULE });
+    const { db, name } = await scratch('mixedmissing');
+    expect((await apply(dir, name)).exitCode).toBe(0);
+    await db.query('REMOVE TABLE purchase').collect();
+    const again = await apply(dir, name);
+
+    expect(again.exitCode).toBe(0);
+    expect(again.stdout).not.toContain('Nothing to do');
+    expect(await tablesOf(db)).toContain('purchase');
+  });
+
+  test('a plan from a .schema.ts source is the plan from the equivalent .cerial source', async () => {
+    const plans: string[] = [];
+    for (const [label, files] of [
+      ['plancerial', { 'app/schema.cerial': NOTE }],
+      ['plants', { 'app/note.schema.ts': TS_ONLY }],
+    ] as const) {
+      const dir = await mixedProject(files);
+      const { db, name } = await scratch(label);
+      await db.query('DEFINE TABLE note SCHEMAFULL; DEFINE FIELD legacy ON TABLE note TYPE option<string>').collect();
+      const result = await apply(dir, name);
+      expect(result.exitCode).toBe(1);
+      plans.push(result.stderr.replaceAll(name, '<db>'));
+    }
+
+    expect(plans[0]).toContain('--allow-destructive needed');
+    expect(plans[1]).toBe(plans[0]!);
+  });
+
+  test('removing a field in a .schema.ts source is refused without --allow-destructive and the rows stay', async () => {
+    const dir = await mixedProject({ 'app/note.schema.ts': TS_ONLY });
+    const { db, name } = await scratch('tsdestructive');
+    expect((await apply(dir, name)).exitCode).toBe(0);
+    await db
+      .query("CREATE note:1 SET title = 'first', body = 'keep me'; CREATE note:2 SET title = 'second', body = 'and me'")
+      .collect();
+    // A new path: the loader keeps an imported module for the life of the process
+    await rm(join(dir, 'app/note.schema.ts'));
+    await writeFile(join(dir, 'app/note-lean.schema.ts'), TS_ONLY.replace(', body: f.string().optional()', ''));
+    const infoBefore = await dbInfo(db);
+    const refused = await apply(dir, name);
+
+    expect(refused.exitCode).toBe(1);
+    expect(refused.stderr).toContain('--allow-destructive');
+    expect(refused.stderr).toContain('`note`');
+    expect(await fieldsOf(db, 'note')).toContain('body');
+    expect(await dbInfo(db)).toEqual(infoBefore);
+    await expectNoteRowsIntact(db);
+
+    const allowed = await apply(dir, name, ['--from-schema', '--allow-destructive']);
+    expect(allowed.exitCode).toBe(0);
+    expect(await fieldsOf(db, 'note')).not.toContain('body');
+    expect((await rows(db, 'note')).map((r) => r.title)).toEqual(['first', 'second']);
   });
 });
 
