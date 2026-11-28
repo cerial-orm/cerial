@@ -127,19 +127,19 @@ describe.each(COMPILERS)('library consumer under %s', (compiler) => {
 
     // If a compiler ever stops emitting `any` here, the docs warning is stale
     expect(result).toEqual({ proof: false, bad: false, other: [] });
-  }, 120_000);
+  }, 15_000);
 
   test('dts with the documented copy step keeps the real type', async () => {
     const result = await consume(compiler, await buildPackage(compiler, 'dts', true));
 
     expect(result).toEqual({ proof: true, bad: true, other: [] });
-  }, 120_000);
+  }, 15_000);
 
   test("typeFiles 'ts' keeps the real type with no copy step", async () => {
     const result = await consume(compiler, await buildPackage(compiler, 'ts', false));
 
     expect(result).toEqual({ proof: true, bad: true, other: [] });
-  }, 120_000);
+  }, 15_000);
 
   test('the copy step is a node one-liner with no shell-specific syntax', () => {
     expect(COPY_STEP.startsWith('node -e "')).toBe(true);
@@ -159,5 +159,5 @@ describe('a .gitignore that lists *.d.ts', () => {
     // check-ignore exits 0 for an ignored path and 1 for one that is not
     expect(check.exitCode).toBe(0);
     expect(control.exitCode).toBe(1);
-  }, 120_000);
+  }, 15_000);
 });

@@ -95,14 +95,14 @@ describe('typecheck and format', () => {
 
     expect(output).toBe('');
     expect(status).toBe(0);
-  }, 240_000);
+  }, 15_000);
 
   test('oxfmt reports the emitted corpus formatted', () => {
     const { status, output } = formatCheck(emitted.dir);
 
     expect(output).toContain(`on ${CORPUS.size} files`);
     expect(status).toBe(0);
-  }, 120_000);
+  }, 15_000);
 
   test('oxfmt does fail on an unformatted file in the same tree, so the check is real', () => {
     const dir = scratch();
@@ -117,7 +117,7 @@ describe('typecheck and format', () => {
     writeFileSync(join(dir, 'bad.ts'), "export const a: number = 'x';\n");
 
     expect(typecheck(dir).status).not.toBe(0);
-  }, 240_000);
+  }, 15_000);
 });
 
 describe('the extends-order fixtures', () => {
@@ -151,14 +151,14 @@ describe('the extends-order fixtures', () => {
 
     expect(output).toBe('');
     expect(status).toBe(0);
-  }, 240_000);
+  }, 15_000);
 
   test('oxfmt reports it formatted', () => {
     const { status, output } = formatCheck(tree);
 
     expect(output).toContain(`on ${written} files`);
     expect(status).toBe(0);
-  }, 120_000);
+  }, 15_000);
 });
 
 function firstDifference(first: ReadonlyMap<string, string>, second: ReadonlyMap<string, string>): string[] {

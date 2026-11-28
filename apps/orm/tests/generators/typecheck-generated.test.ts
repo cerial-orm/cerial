@@ -43,8 +43,8 @@ function seededCopy(seed?: (root: string) => void): string {
   return root;
 }
 
-// Each case spawns a full compiler run, which outlasts the 5 s default on a loaded machine
-setDefaultTimeout(120_000);
+// A TypeScript 5.9 run over the full tree took 19 s on a loaded machine (1 s under 7); x3 and under the 60 s ceiling
+setDefaultTimeout(55_000);
 
 beforeAll(() => {
   if (!existsSync(GENERATED)) throw new Error('Run `bun run generate:test-client` first');
@@ -62,32 +62,24 @@ describe.each(COMPILERS)('typecheck:generated under %s', (compiler) => {
     expect(result.errors.map((error) => error.message)).toEqual([]);
   });
 
-  test('fails on an undefined name in a declaration file', async () => {
-    const root = seededCopy((dir) => {
-      writeFileSync(
-        join(dir, 'models/user.d.ts'),
-        `${readFileSync(join(dir, 'models/user.d.ts'), 'utf8')}\nexport type Bad = NotDefined;\n`,
-      );
-    });
-    const result = await typecheckGenerated(root, compiler);
-
-    expect(result.errors.length).toBeGreaterThan(0);
-    expect(result.errors.some((error) => error.message.includes('NotDefined'))).toBe(true);
-  });
-
-  test('fails on a deleted import that skipLibCheck would turn into any', async () => {
+  // One seeded tree carries both defects, so the compiler runs once for the two negatives instead of twice
+  test('fails on an undefined name and on a deleted import that skipLibCheck would turn into any', async () => {
     const file = 'models/user.d.ts';
-    const source = readFileSync(join(GENERATED, 'models/user.d.ts'), 'utf8');
+    const source = readFileSync(join(GENERATED, file), 'utf8');
     const removed = "import type { RecordIdInput } from 'cerial';\n";
     // The import must be both present and used, or the case proves nothing
     expect(source).toContain(removed);
     expect(source.split('RecordIdInput').length).toBeGreaterThan(2);
 
-    const result = await typecheckGenerated(
-      seededCopy((dir) => writeFileSync(join(dir, file), readFileSync(join(dir, file), 'utf8').replace(removed, ''))),
-      compiler,
-    );
+    const root = seededCopy((dir) => {
+      writeFileSync(
+        join(dir, file),
+        `${readFileSync(join(dir, file), 'utf8').replace(removed, '')}\nexport type Bad = NotDefined;\n`,
+      );
+    });
+    const result = await typecheckGenerated(root, compiler);
 
+    expect(result.errors.some((error) => error.message.includes('NotDefined'))).toBe(true);
     expect(result.errors.some((error) => error.message.includes('RecordIdInput'))).toBe(true);
   });
 

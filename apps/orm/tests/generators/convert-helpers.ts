@@ -120,7 +120,7 @@ export interface Run {
 }
 
 function run(command: string, args: readonly string[], cwd: string): Run {
-  const done = spawnSync(command, args, { cwd, encoding: 'utf8', timeout: 240_000 });
+  const done = spawnSync(command, args, { cwd, encoding: 'utf8', timeout: 30_000 });
 
   return { status: done.status, output: `${done.stdout}${done.stderr}` };
 }

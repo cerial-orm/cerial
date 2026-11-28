@@ -50,7 +50,7 @@ beforeAll(async () => {
     if (!result.success) throw new Error(`generate ${typeFiles} failed: ${result.errors.join('; ')}`);
     trees[typeFiles] = read(outputDir);
   }
-}, 120_000);
+});
 
 afterAll(() => {
   rmSync(scratch, { recursive: true, force: true });
