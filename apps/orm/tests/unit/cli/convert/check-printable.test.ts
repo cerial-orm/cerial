@@ -150,7 +150,7 @@ describe('strings', () => {
     build(['M', model('M', { id: f.record().id(), s: f.string().default(value) })]);
 
   test('refuses a default the printer cannot spell', () => {
-    for (const value of ['a // b', 'x//']) {
+    for (const value of ["'x", '"x', "'x//"]) {
       const found = checkPrintable(withDefault(value));
 
       expect(found.map((finding) => finding.id)).toEqual(['unprintable-default-string']);
@@ -160,17 +160,30 @@ describe('strings', () => {
     }
   });
 
+  test('passes a default holding //, since the parser keeps it', () => {
+    for (const value of ['a // b', 'x//', '//', 'http://x'])
+      expect(ids(withDefault(value)), value).toEqual([]);
+  });
+
   test('passes a default holding a closing parenthesis', () => {
     expect(ids(withDefault('a ) b'))).toEqual([]);
     expect(ids(withDefault('))'))).toEqual([]);
   });
 
   test('refuses a defaultAlways and a tuple element default the same way', () => {
-    const always = build(['M', model('M', { id: f.record().id(), s: f.string().defaultAlways('a // b') })]);
-    const element = build(['T', tuple('T', [e.string().default('a // b')])]);
+    const always = build(['M', model('M', { id: f.record().id(), s: f.string().defaultAlways("'x") })]);
+    const element = build(['T', tuple('T', [e.string().default("'x")])]);
 
     expect(ids(always)).toEqual(['unprintable-default-string']);
     expect(ids(element)).toEqual(['unprintable-default-string']);
+  });
+
+  test('passes a defaultAlways and a tuple element default holding //', () => {
+    const always = build(['M', model('M', { id: f.record().id(), s: f.string().defaultAlways('a // b') })]);
+    const element = build(['T', tuple('T', [e.string().default('a // b')])]);
+
+    expect(ids(always)).toEqual([]);
+    expect(ids(element)).toEqual([]);
   });
 
   test('passes a plain default, one holding both quotes, and a non-string default', () => {

@@ -33,6 +33,8 @@ const HOSTILE = [
   { label: 'closing parenthesis', schema: 'a)b', value: 'a)b' },
   { label: 'parentheses only', schema: '))', value: '))' },
   { label: 'parenthesised word', schema: '(x)', value: '(x)' },
+  { label: 'line comment marker', schema: 'a // b', value: 'a // b' },
+  { label: 'url', schema: 'http://x', value: 'http://x' },
 ];
 
 const quotedSurql = (v: string) => `'${v.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;

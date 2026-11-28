@@ -718,15 +718,15 @@ describe('rows that refuse, --to cerial', () => {
     const message = await refusesTwice(
       {
         'close.schema.ts': mod(
-          "export const Close = model('Close', { id: f.record().id(), s: f.string().default('x//') });",
+          "export const Close = model('Close', { id: f.record().id(), s: f.string().default(\"'x\") });",
         ),
-        'slashes.schema.ts': mod(
-          "export const Slashes = model('Slashes', { id: f.record().id(), s: f.string().default('a // b') });",
+        'double.schema.ts': mod(
+          "export const Double = model('Double', { id: f.record().id(), s: f.string().default('\"y') });",
         ),
       },
       'unprintable-default-string',
       "model 'Close.s'",
-      "model 'Slashes.s'",
+      "model 'Double.s'",
     );
 
     expect(message).toContain('2 construct(s)');

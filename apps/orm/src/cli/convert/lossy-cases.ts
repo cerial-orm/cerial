@@ -310,7 +310,7 @@ export const LOSSY_CASES: readonly LossyCase[] = [
   {
     id: 'unprintable-default-string',
     construct:
-      'A `@default` or `@defaultAlways` string that does not reparse equal; measured: any `//`, U+2028, and a leading quote with trailing whitespace. A newline is already refused by the builder',
+      'A `@default` or `@defaultAlways` string that does not reparse equal; measured: a leading quote that the value does not also end with. A newline is already refused by the builder',
     direction: 'to-cerial',
     action: 'refuse',
     reason:

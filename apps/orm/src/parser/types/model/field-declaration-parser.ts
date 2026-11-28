@@ -89,6 +89,23 @@ function hasUnterminatedString(token: string): boolean {
   return !(body.length && body.endsWith(arg[1]!));
 }
 
+/**
+ * Cut a trailing `//` comment, leaving a `//` inside a quoted string alone. Same quote rule as
+ * DECORATOR_TOKEN: a quote ends at the next matching quote, backslash is literal, and a quote that
+ * closes nothing is a plain character.
+ */
+function stripLineComment(line: string): string {
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i]!;
+    if (char === '/' && line[i + 1] === '/') return line.slice(0, i);
+    if (char !== "'" && char !== '"') continue;
+    const close = line.indexOf(char, i + 1);
+    if (close !== -1) i = close;
+  }
+
+  return line;
+}
+
 /** Parse decorators from a field line (at the end) */
 export function parseDecorators(line: string, lineNumber: number, errors?: string[]): ASTDecorator[] {
   const decorators: ASTDecorator[] = [];
@@ -157,7 +174,7 @@ export function parseFieldDeclaration(
   const trimmed = line.trim();
 
   // Remove comments
-  const withoutComments = trimmed.replace(/\/\/.*$/, '').trim();
+  const withoutComments = stripLineComment(trimmed).trim();
   if (!withoutComments) {
     return { field: null, error: null };
   }
