@@ -11,6 +11,7 @@ import { Surreal } from 'surrealdb';
 import { resetProductionWarning } from 'cerial';
 import { generateSingleSchema } from '../../src/cli/generate';
 import type { ConnectionConfig } from '../../src/types';
+import { sweepStaleTempDirs } from './migrate-client-helpers';
 
 type Query = (...args: unknown[]) => Promise<unknown>;
 
@@ -115,6 +116,7 @@ function watch(client: ProbeClient): { texts: string[]; stop(): void } {
 }
 
 beforeAll(async () => {
+  await sweepStaleTempDirs();
   base = await mkdtemp(join(import.meta.dir, 'auto-warnings-'));
   V1 = await generateClient('v1', BASE);
   V2 = await generateClient('v2', CHANGED);

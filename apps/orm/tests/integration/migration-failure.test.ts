@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { CerialMigrationError } from 'cerial';
 import { generateSingleSchema } from '../../src/cli/generate';
 import type { ConnectionConfig } from '../../src/types';
+import { sweepStaleTempDirs } from './migrate-client-helpers';
 
 const TABLE = 'mig_fail_probe';
 const config: ConnectionConfig = {
@@ -90,6 +91,7 @@ async function raw(client: ProbeClient, sql: string): Promise<void> {
 }
 
 beforeAll(async () => {
+  await sweepStaleTempDirs();
   base = await mkdtemp(join(import.meta.dir, 'migfail-'));
   await Bun.write(join(base, 'schemas', 'a.cerial'), SCHEMA);
   const result = await generateSingleSchema({

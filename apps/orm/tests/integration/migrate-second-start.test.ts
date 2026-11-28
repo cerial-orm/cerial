@@ -10,6 +10,7 @@ import { Surreal } from 'surrealdb';
 import { CerialDatabaseError, sql } from 'cerial';
 import { generateSingleSchema } from '../../src/cli/generate';
 import type { ConnectionConfig } from '../../src/types';
+import { sweepStaleTempDirs } from './migrate-client-helpers';
 
 type Query = (...args: unknown[]) => Promise<unknown>;
 
@@ -137,6 +138,7 @@ async function expectNoDdl(Client: ClientClass, label: string, run: (client: Pro
 }
 
 beforeAll(async () => {
+  await sweepStaleTempDirs();
   base = await mkdtemp(join(import.meta.dir, 'second-start-'));
   V1 = await generateClient('v1', BASE);
   V2 = await generateClient('v2', CHANGED);

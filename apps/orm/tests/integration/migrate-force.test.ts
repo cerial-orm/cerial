@@ -11,6 +11,7 @@ import { Surreal } from 'surrealdb';
 import { CerialDatabaseError } from 'cerial';
 import { generateSingleSchema } from '../../src/cli/generate';
 import type { ConnectionConfig } from '../../src/types';
+import { sweepStaleTempDirs } from './migrate-client-helpers';
 
 type Query = (...args: unknown[]) => Promise<unknown>;
 
@@ -122,6 +123,7 @@ async function prime(Client: ClientClass, database: string): Promise<void> {
 }
 
 beforeAll(async () => {
+  await sweepStaleTempDirs();
   base = await mkdtemp(join(import.meta.dir, 'migrate-force-'));
   V1 = await generateClient('v1', BASE);
 });

@@ -10,6 +10,7 @@ import { Surreal } from 'surrealdb';
 import { CerialValidationError, sql } from 'cerial';
 import { generateSingleSchema } from '../../src/cli/generate';
 import type { ConnectionConfig } from '../../src/types';
+import { sweepStaleTempDirs } from './migrate-client-helpers';
 
 type Query = (...args: unknown[]) => Promise<unknown>;
 
@@ -124,6 +125,7 @@ async function expectUntouched(label: string, run: (client: ProbeClient) => Prom
 }
 
 beforeAll(async () => {
+  await sweepStaleTempDirs();
   base = await mkdtemp(join(import.meta.dir, 'off-mode-'));
   await Bun.write(join(base, 'schemas', 'a.cerial'), SCHEMA);
   const result = await generateSingleSchema({

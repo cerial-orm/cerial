@@ -4,7 +4,7 @@
  */
 
 import { expect } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Surreal } from 'surrealdb';
 import { generateSingleSchema } from '../../src/cli/generate';
@@ -63,7 +63,31 @@ export interface Harness {
   cleanup(): Promise<void>;
 }
 
+const STALE_TEMP_DIR = /^.+-[A-Za-z0-9]{6}$/;
+// Tracked folders whose names happen to end in six characters.
+const KEPT_DIRS = new Set(['hostile-schema']);
+const processStart = Date.now() - process.uptime() * 1000;
+let swept: Promise<void> | undefined;
+
+/**
+ * An interrupted run never reaches its afterAll, so its in-tree `<prefix>-XXXXXX` folders survive. Remove the ones
+ * older than this process; a folder made during this run belongs to a live spec.
+ */
+export function sweepStaleTempDirs(): Promise<void> {
+  swept ??= (async () => {
+    for (const entry of await readdir(import.meta.dir, { withFileTypes: true })) {
+      if (!entry.isDirectory() || KEPT_DIRS.has(entry.name) || !STALE_TEMP_DIR.test(entry.name)) continue;
+      const path = join(import.meta.dir, entry.name);
+      const info = await stat(path).catch(() => null);
+      if (info && info.mtimeMs < processStart) await rm(path, { recursive: true, force: true });
+    }
+  })();
+
+  return swept;
+}
+
 export async function createHarness(prefix: string): Promise<Harness> {
+  await sweepStaleTempDirs();
   const base = await mkdtemp(join(import.meta.dir, `${prefix}-`));
   const databases: string[] = [];
   const opened: ProbeClient[] = [];
