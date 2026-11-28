@@ -5,6 +5,8 @@
     "lib": ["ESNext"],
     "outDir": "./out",
     "rootDir": ".",
+    // TypeScript 7 no longer loads every @types package by default.
+    "types": ["node", "mocha"],
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,

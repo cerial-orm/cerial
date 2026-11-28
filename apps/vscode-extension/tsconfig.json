@@ -6,6 +6,8 @@
     "lib": ["ESNext"],
     "types": ["node", "jest", "mocha", "@types/bun"],
     "outDir": "./dist",
+    // TypeScript 7 defaults rootDir to this folder; sources import apps/orm/src, so it must span both apps.
+    "rootDir": "..",
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
