@@ -40,9 +40,9 @@
     "docs:preview": "bun run --filter cerial-docs preview"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.4",
+    "@types/bun": "^1.4.5",
     "cerial": "workspace:*",
-    "oxfmt": "0.76.0",
-    "oxlint": "^1.91.0"
+    "oxfmt": "0.80.0",
+    "oxlint": "^1.95.0"
   }
 }
