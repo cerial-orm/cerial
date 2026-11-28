@@ -373,6 +373,8 @@
   "src/query/builders/select-builder.ts::buildSelectQuery::template::parts.join(' ')": 1,
   "src/query/builders/select-builder.ts::buildSelectQuery::template::selectList": 1,
   "src/query/builders/select-builder.ts::buildSelectQuery::template::source": 1,
+  "src/query/builders/select-builder.ts::buildTupleFieldSelectInner::template::entry": 1,
+  "src/query/builders/select-builder.ts::buildTupleFieldSelectInner::template::fieldPath": 3,
   "src/query/builders/select-builder.ts::buildTupleSelect::template::fieldPath": 1,
   "src/query/builders/select-builder.ts::buildTupleSelect::template::inner": 1,
   "src/query/builders/select-builder.ts::buildTupleSelectInner::template::element.index": 1,

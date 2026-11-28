@@ -135,7 +135,9 @@ export type ResolveFieldSelect<FieldType, SelectValue> = SelectValue extends tru
           ? ApplyTupleSelect<NonNullable<FieldType> & any[], SelectValue> | undefined
           : ApplyTupleSelect<NonNullable<FieldType> & any[], SelectValue>
       : FieldType extends (infer E)[]
-        ? ApplyObjectSelect<NonNullable<E>, SelectValue>[]
+        ? IsTuple<NonNullable<E>> extends true
+          ? ApplyTupleSelect<NonNullable<E> & any[], SelectValue>[]
+          : ApplyObjectSelect<NonNullable<E>, SelectValue>[]
         : null extends FieldType
           ? undefined extends FieldType
             ? ApplyObjectSelect<NonNullable<FieldType>, SelectValue> | null | undefined

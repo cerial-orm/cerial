@@ -147,7 +147,7 @@ function buildObjectSelectExplicit(
     } else if (typeof val === 'object' && val !== null) {
       // Nested object or tuple within object
       if (subField.type === 'tuple' && subField.tupleInfo) {
-        const inner = buildTupleSelectInner(subPath, val as Record<string, unknown>, subField.tupleInfo);
+        const inner = buildTupleFieldSelectInner(subPath, val as Record<string, unknown>, subField, subField.tupleInfo);
         entries.push(`${key}: ${inner}`);
       } else if (subField.type === 'object' && subField.objectInfo) {
         const inner = buildObjectSelectExplicit(subPath, val as Record<string, unknown>, subField.objectInfo);
@@ -219,10 +219,28 @@ export function buildTupleSelect(
   fieldPath: string,
   selectValue: Record<string, unknown>,
   tupleInfo: TupleFieldMetadata,
+  isArray?: boolean,
 ): string {
-  const inner = buildTupleSelectInner(fieldPath, selectValue, tupleInfo);
+  const inner = buildTupleFieldSelectInner(fieldPath, selectValue, { isArray }, tupleInfo);
 
   return `${inner} as ${fieldPath}`;
+}
+
+/**
+ * Select expression for a tuple field's value, one tuple or an array of them.
+ * An array maps the narrowing over each entry; a non-array value (an absent or null field) is returned as stored.
+ */
+function buildTupleFieldSelectInner(
+  fieldPath: string,
+  selectValue: Record<string, unknown>,
+  field: Pick<FieldMetadata, 'isArray'>,
+  tupleInfo: TupleFieldMetadata,
+): string {
+  if (!field.isArray) return buildTupleSelectInner(fieldPath, selectValue, tupleInfo);
+
+  const entry = buildTupleSelectInner('$entry', selectValue, tupleInfo);
+
+  return `(IF type::is_array(${fieldPath}) { ${fieldPath}.map(|$entry| ${entry}) } ELSE { ${fieldPath} })`;
 }
 
 /** Build SELECT field list */
@@ -246,7 +264,12 @@ export function buildSelectFields(
           // Check if this is a tuple field (needs array reconstruction, not destructuring)
           const fieldMeta = model.fields.find((f) => f.name === field);
           if (fieldMeta?.type === 'tuple' && fieldMeta.tupleInfo) {
-            return buildTupleSelect(field, selectValue as Record<string, unknown>, fieldMeta.tupleInfo);
+            return buildTupleSelect(
+              field,
+              selectValue as Record<string, unknown>,
+              fieldMeta.tupleInfo,
+              fieldMeta.isArray,
+            );
           }
 
           // Object sub-field select: { address: { city: true } }
