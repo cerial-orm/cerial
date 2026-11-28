@@ -5,6 +5,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
   capitalize,
+  removeComments,
   escapeRegex,
   escapeString,
   toCamelCase,
@@ -68,6 +69,26 @@ describe('string-utils', () => {
     test('uncapitalizes first letter', () => {
       expect(uncapitalize('Hello')).toBe('hello');
       expect(uncapitalize('hello')).toBe('hello');
+    });
+  });
+
+  describe('removeComments', () => {
+    test('strips a // comment outside quotes', () => {
+      expect(removeComments('a String // note')).toBe('a String ');
+    });
+
+    test('keeps a // inside a quoted string', () => {
+      expect(removeComments("a String @default('//')")).toBe("a String @default('//')");
+      expect(removeComments('a String @default("http://x") // note')).toBe('a String @default("http://x") ');
+    });
+
+    test('a backslash is literal, so the quote after it still ends the string', () => {
+      expect(removeComments("a String @default('C:\\') // note")).toBe("a String @default('C:\\') ");
+    });
+
+    test('a quote after a backslash ends the string, so the next quote opens a new one', () => {
+      expect(removeComments("'it\\' // x")).toBe("'it\\' ");
+      expect(removeComments("'it\\'s' // x")).toBe("'it\\'s' // x");
     });
   });
 });
