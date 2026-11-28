@@ -3,6 +3,25 @@ title: Extension v0.2.x
 description: Release notes for Cerial VS Code extension v0.2.x — new field types and options, registry-driven editing support and a higher minimum VS Code version.
 ---
 
+## 0.2.1
+
+Fixes formatting and parsing of comments and quoted `@default` values, and makes the formatter refuse a schema it cannot read completely instead of rewriting it.
+
+### Download
+
+| Version | Download |
+|---------|----------|
+| v0.2.1 | [cerial-vscode-0.2.1.vsix](https://github.com/cerial-orm/cerial/releases/download/ext-v0.2.1/cerial-vscode-0.2.1.vsix) |
+
+### Fixed
+
+- A `@default` value containing `)` or `//`, such as `@default('a) b')` or `@default("http://x")`, is read in full instead of being cut at that character
+- A `@default` or `@defaultAlways` value containing a line or paragraph separator is kept instead of being dropped
+- Formatting keeps a comment written after the closing brace of a model, object, tuple or enum
+- Formatting keeps comments where you wrote them inside an enum and after a block's last field, and a block comment after a closing brace is accepted
+- Formatting refuses a schema with an unterminated string, block comment or decorator argument list and reports it, instead of writing back a truncated file
+- A circular `extends` chain names the models that form the cycle
+
 ## 0.2.0
 
 Adds editor support for the sized number types and `nullsNotDistinct`, makes completion, hover and highlighting follow the decorators and field types Cerial knows, and shows duplicate declaration names in the editor.

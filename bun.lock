@@ -65,7 +65,7 @@
     },
     "apps/vscode-extension": {
       "name": "cerial-vscode",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "dependencies": {
         "ignore": "^7.0.17",
         "vscode-languageclient": "^12.0.0",
