@@ -9,12 +9,13 @@ import { join, resolve } from 'node:path';
 import { resolveConfig, type SchemaEntry } from '../../src/cli/config';
 import { generateMultiSchema } from '../../src/cli/generate';
 import { buildResolvedSchemaAst } from '../../src/cli/resolvers';
-import { removeTempProjects, tempProject } from '../registration-project';
+import { entryModule, modelModule, removeTempProjects, tempProject } from '../registration-project';
 
 afterAll(removeTempProjects);
 
 const FIXTURES = join(import.meta.dir, '../fixtures/typescript-discovery-union');
 const BIN = resolve(import.meta.dir, '../../bin/cerial.ts');
+const BUILT_BIN = resolve(import.meta.dir, '../../dist/bin/cerial.mjs');
 
 /** Generate one schema entry rooted at `fixture`, into a new directory, and return where it went */
 async function generateFrom(fixture: string, entry: SchemaEntry): Promise<string> {
@@ -243,4 +244,78 @@ describe('schemas[].files through the CLI', () => {
     expect(code, output).not.toBe(0);
     expect(output).toContain('files');
   }, 60_000);
+});
+
+describe('discovery through the built binary', () => {
+  async function built(cwd: string): Promise<{ code: number; output: string }> {
+    const proc = Bun.spawn([process.execPath, BUILT_BIN, 'generate', '-y'], { cwd, stdout: 'pipe', stderr: 'pipe' });
+    const [stdout, stderr] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
+
+    return { code: await proc.exited, output: stdout + stderr };
+  }
+
+  const generatedText = async (dir: string): Promise<string> =>
+    Object.values(await snapshot(join(dir, 'out'))).join('\n');
+  it('finds a *.schema.ts file by convention', async () => {
+    const dir = await tempProject({
+      'cerial.config.ts': "export default { schemas: { app: { path: './models', output: './out' } } };\n",
+      'models/alpha.schema.ts': modelModule('Alpha'),
+      'models/plain.ts': modelModule('Plain'),
+    });
+
+    const { code, output } = await built(dir);
+
+    expect(code, output).toBe(0);
+    const text = await generatedText(dir);
+    expect(text).toContain('Alpha');
+    expect(text).not.toContain('Plain');
+  }, 5_000);
+
+  it('finds a model reached from the registered entry module', async () => {
+    const dir = await tempProject({
+      'cerial.config.ts': "export default { schemas: { app: { entry: './src/schema.ts', output: './out' } } };\n",
+      'src/schema.ts': entryModule(['Beta']),
+      'src/beta.ts': modelModule('Beta'),
+      'src/stray.ts': modelModule('Stray'),
+    });
+
+    const { code, output } = await built(dir);
+
+    expect(code, output).toBe(0);
+    const text = await generatedText(dir);
+    expect(text).toContain('Beta');
+    expect(text).not.toContain('Stray');
+  }, 5_000);
+
+  it('does not discover a *.schema.ts file the config excludes', async () => {
+    const dir = await tempProject({
+      'cerial.config.ts':
+        "export default { schemas: { app: { path: './models', exclude: ['drafts/**'], output: './out' } } };\n",
+      'models/alpha.schema.ts': modelModule('Alpha'),
+      'models/drafts/hidden.schema.ts': modelModule('Hidden'),
+    });
+
+    const { code, output } = await built(dir);
+
+    expect(code, output).toBe(0);
+    const text = await generatedText(dir);
+    expect(text).toContain('Alpha');
+    expect(text).not.toContain('Hidden');
+  }, 5_000);
+
+  it('does not discover a *.schema.ts file .cerialignore lists', async () => {
+    const dir = await tempProject({
+      'cerial.config.ts': "export default { schemas: { app: { path: './models', output: './out' } } };\n",
+      '.cerialignore': 'drafts/\n',
+      'models/alpha.schema.ts': modelModule('Alpha'),
+      'models/drafts/hidden.schema.ts': modelModule('Hidden'),
+    });
+
+    const { code, output } = await built(dir);
+
+    expect(code, output).toBe(0);
+    const text = await generatedText(dir);
+    expect(text).toContain('Alpha');
+    expect(text).not.toContain('Hidden');
+  }, 5_000);
 });
