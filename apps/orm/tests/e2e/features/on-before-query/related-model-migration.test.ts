@@ -24,7 +24,7 @@ describe('lazy migration of related models', () => {
       },
     });
     await client.connect(testConfig);
-    await forgetMigrationState(client);
+    await forgetMigrationState(client, ['Author', 'PostRequired']);
     await cleanupTables(client, tables.oneToManyRequired);
   });
 
@@ -88,5 +88,15 @@ describe('lazy migration of related models', () => {
     await client.db.Author.findMany();
 
     expect(migrated).toEqual(['Author']);
+  });
+
+  test('forgetting the state of two models leaves every other model applied', async () => {
+    // A function item migrates every model whose state is missing. Other files on this database may have
+    // forgotten models of their own, so the check is on a model nothing forgets.
+    await client.$transaction([async () => client.db.BasicsTag.count()]);
+
+    expect(migrated).toContain('Author');
+    expect(migrated).toContain('PostRequired');
+    expect(migrated).not.toContain('BasicsTag');
   });
 });

@@ -89,11 +89,16 @@ export async function globalCleanup(client: CerialClient): Promise<void> {
 }
 
 /**
- * Drop the persisted migration state of every model, so a fresh client has to migrate what it touches instead of
+ * Drop the persisted migration state of the named models, so a fresh client has to migrate them instead of
  * trusting the state the preload's migrate() left. For tests that assert which models a client migrated.
+ *
+ * Scoped to the named models because the state outlives the file: every later file on the same database would
+ * otherwise re-apply all models on its first `ensureMigrated()`, which takes seconds under a parallel run.
  */
-export async function forgetMigrationState(client: CerialClient): Promise<void> {
-  await client.getSurreal()?.query(`DELETE _cerial_migrations WHERE kind = 'model'`);
+export async function forgetMigrationState(client: CerialClient, models: readonly string[]): Promise<void> {
+  await client
+    .getSurreal()
+    ?.query(`DELETE _cerial_migrations WHERE kind = 'model' AND record::id(id)[1] IN $models`, { models });
 }
 
 /**

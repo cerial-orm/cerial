@@ -20,6 +20,14 @@ import {
 } from '../../test-helper';
 
 const DELETE_TABLES = [...tables.oneToOneCascade, ...tables.oneToOneSetNull, ...tables.oneToOneRestrict];
+const DELETE_MODELS = [
+  'UserCascade',
+  'ProfileCascade',
+  'UserSetNull',
+  'ProfileSetNull',
+  'UserRestrict',
+  'ProfileRestrict',
+];
 
 describe('lazy migration of dependent models on delete', () => {
   let client: CerialClient;
@@ -40,7 +48,7 @@ describe('lazy migration of dependent models on delete', () => {
       },
     });
     await client.connect(testConfig);
-    await forgetMigrationState(client);
+    await forgetMigrationState(client, DELETE_MODELS);
     await truncateTables(client, DELETE_TABLES);
   });
 
