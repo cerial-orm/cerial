@@ -1,7 +1,7 @@
 /**
  * What formatCerialSource does with input it cannot fully parse. It never throws: input the
- * parser rejects comes back as { error } with a 1-based line, and input the parser tolerates is
- * silently repaired, which can drop text. Every case pins the exact observed result so changing
+ * parser or the tokenizer rejects comes back as { error } with a 1-based line, and input both
+ * tolerate is silently repaired, which can drop text. Every case pins the exact observed result so changing
  * either choice is a deliberate edit to this file.
  */
 
@@ -18,6 +18,10 @@ function expectError(source: string, message: string, line: number): void {
   const result = formatCerialSource(source);
 
   expect(result).toEqual({ error: { message, line, column: 0 } });
+}
+
+function expectError2(source: string, message: string, line: number, column: number): void {
+  expect(formatCerialSource(source)).toEqual({ error: { message, line, column } });
 }
 
 function expectFormatted(source: string, formatted: string): void {
@@ -75,6 +79,49 @@ describe('formatter malformed input: rejected with an error result', () => {
   });
 });
 
+describe('formatter malformed input: unterminated constructs are refused', () => {
+  it('should refuse an unterminated single-quoted string', () => {
+    expectError(
+      lines(...MODEL, "  n String @default('abc)", '}'),
+      "Decorator '@default' on 'n' has an unterminated string argument",
+      3,
+    );
+  });
+
+  it('should refuse an unterminated double-quoted string', () => {
+    expectError(
+      lines(...MODEL, '  n String @default("abc)', '}'),
+      "Decorator '@default' on 'n' has an unterminated string argument",
+      3,
+    );
+  });
+
+  it('should refuse a decorator argument list that is never closed, naming its column', () => {
+    expectError2(lines(...MODEL, '  n String[] @sort(asc', '}'), 'Unterminated decorator argument list', 3, 13);
+  });
+
+  it('should refuse a block comment that is never closed', () => {
+    expectError(lines(...MODEL, '}', '/* never'), 'Unterminated block comment', 4);
+  });
+
+  it('should refuse a string outside a decorator that is never closed', () => {
+    expectError(lines(...MODEL, '}', "'abc"), 'Unterminated string', 4);
+  });
+
+  it('should still format a quoted default holding a closing parenthesis', () => {
+    expectFormatted(
+      lines('model A {', '  id Record @id', "  n String @default('a)b')", '}'),
+      lines('model A {', '  id Record @id', "  n  String @default('a)b')", '}'),
+    );
+  });
+
+  it('should still format a closed block comment and a closed argument list', () => {
+    const source = lines('/* done */', 'model A {', '  id Record   @id', '  n  String[] @sort(asc)', '}');
+
+    expectFormatted(source, source);
+  });
+});
+
 describe('formatter malformed input: tolerated and repaired, no error', () => {
   it('should close an unclosed model brace', () => {
     expectFormatted(lines(...MODEL), lines('model A {', '  id Record @id', '}'));
@@ -90,27 +137,6 @@ describe('formatter malformed input: tolerated and repaired, no error', () => {
 
   it('should close an unclosed tuple brace', () => {
     expectFormatted('tuple T { a Int\n', lines('tuple T {', '  a Int', '}'));
-  });
-
-  it('should pass an unterminated single-quoted string through verbatim', () => {
-    expectFormatted(
-      lines(...MODEL, "  n String @default('abc)", '}'),
-      lines('model A {', '  id Record @id', "  n  String @default('abc)", '}'),
-    );
-  });
-
-  it('should pass an unterminated double-quoted string through verbatim', () => {
-    expectFormatted(
-      lines(...MODEL, '  n String @default("abc)', '}'),
-      lines('model A {', '  id Record @id', '  n  String @default("abc)', '}'),
-    );
-  });
-
-  it('should rewrite @sort(asc with a missing paren to @sort(asc)', () => {
-    expectFormatted(
-      lines(...MODEL, '  n String[] @sort(asc', '}'),
-      lines('model A {', '  id Record   @id', '  n  String[] @sort(asc)', '}'),
-    );
   });
 
   it('should drop an unknown decorator without a diagnostic', () => {
@@ -145,10 +171,6 @@ describe('formatter malformed input: tolerated and repaired, no error', () => {
 
     expectFormatted(`${model}${model}`, `${model}\n\n${model}`);
   });
-
-  it('should keep an unclosed block comment at the end verbatim', () => {
-    expectFormatted(lines(...MODEL, '}', '/* never'), lines('model A {', '  id Record @id', '}', '', '/* never'));
-  });
 });
 
 describe('formatter malformed input: empty and comment-only files', () => {
@@ -171,15 +193,7 @@ describe('formatter malformed input: empty and comment-only files', () => {
 });
 
 describe('formatter malformed input: repaired output is stable', () => {
-  const REPAIRED = [
-    lines(...MODEL),
-    'enum E { A, B\n',
-    lines(...MODEL, "  n String @default('abc)", '}'),
-    lines(...MODEL, '  n String[] @sort(asc', '}'),
-    lines('foo', ...MODEL, '}'),
-    lines(...MODEL, '}', '/* never'),
-    '',
-  ];
+  const REPAIRED = [lines(...MODEL), 'enum E { A, B\n', lines('foo', ...MODEL, '}'), ''];
 
   for (const source of REPAIRED) {
     it(`should be a fixed point after one pass for ${JSON.stringify(source)}`, () => {

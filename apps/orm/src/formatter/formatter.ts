@@ -9,7 +9,7 @@
  */
 
 import { parse } from '../parser/parser';
-import { UNTERMINATED_STRING_ARGUMENT } from '../parser/types/model/field-declaration-parser';
+import type { TokenizerDiagnostic } from '../parser/tokenizer';
 import { tokenize } from '../parser/tokenizer';
 import type { ASTEnum, ASTLiteral, ASTModel, ASTObject, ASTTuple, SchemaAST, SourceRange } from '../types';
 import type { CommentMap } from './comment-attacher';
@@ -193,9 +193,9 @@ function findTrailingCommentIndex(line: string, marker: string): number {
  */
 export function formatCerialSource(source: string, options?: FormatOptions): FormatResult {
   // 1. Parse and validate
-  const { ast, errors: parseErrors } = parse(source);
-  // The formatter still repairs an unterminated quote instead of refusing it; only generate refuses.
-  const errors = parseErrors.filter((error) => !error.message.endsWith(UNTERMINATED_STRING_ARGUMENT));
+  const { ast, errors } = parse(source);
+  const diagnostics: TokenizerDiagnostic[] = [];
+  const tokens = tokenize(source, diagnostics);
 
   if (errors.length > 0) {
     const first = errors[0]!;
@@ -209,7 +209,14 @@ export function formatCerialSource(source: string, options?: FormatOptions): For
     };
   }
 
-  const tokens = tokenize(source);
+  // The parser tolerates an unterminated string, block comment or argument list and the printer would
+  // silently repair it, so the tokenizer's report is what refuses it.
+  if (diagnostics.length) {
+    const first = diagnostics[0]!;
+
+    return { error: { message: first.message, line: first.position.line, column: first.position.column } };
+  }
+
   const comments = attachComments(tokens, ast);
   const layout = buildSourceLayout(tokens);
 

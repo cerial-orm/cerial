@@ -5,6 +5,12 @@
 
 import type { CerialToken, SourcePosition, TokenType } from '../types';
 
+/** Input the tokenizer read to the end of the file without finding the close of a construct */
+export interface TokenizerDiagnostic {
+  readonly message: string;
+  readonly position: SourcePosition;
+}
+
 /** Keywords in the schema language */
 const KEYWORDS = new Set(['model', 'object', 'tuple', 'literal', 'enum']);
 
@@ -21,6 +27,7 @@ function createToken(type: TokenType, value: string, position: SourcePosition): 
 
 /** Tokenizer state */
 interface TokenizerState {
+  diagnostics?: TokenizerDiagnostic[];
   source: string;
   position: number;
   line: number;
@@ -28,8 +35,8 @@ interface TokenizerState {
 }
 
 /** Create initial tokenizer state */
-function createState(source: string): TokenizerState {
-  return { source, position: 0, line: 1, column: 0 };
+function createState(source: string, diagnostics?: TokenizerDiagnostic[]): TokenizerState {
+  return { source, diagnostics, position: 0, line: 1, column: 0 };
 }
 
 /** Get current character */
@@ -103,17 +110,20 @@ function readMultiLineComment(state: TokenizerState): CerialToken {
   let value = '/*';
   advance(state); // skip /
   advance(state); // skip *
+  let closed = false;
 
   while (!isEnd(state)) {
     if (current(state) === '*' && peek(state) === '/') {
       value += '*/';
       advance(state);
       advance(state);
+      closed = true;
       break;
     }
     value += current(state);
     advance(state);
   }
+  if (!closed) state.diagnostics?.push({ message: 'Unterminated block comment', position: pos });
 
   return createToken('comment', value, pos);
 }
@@ -137,6 +147,8 @@ function readString(state: TokenizerState): CerialToken {
   if (current(state) === quote) {
     value += quote;
     advance(state);
+  } else {
+    state.diagnostics?.push({ message: 'Unterminated string', position: pos });
   }
 
   return createToken('string', value, pos);
@@ -212,14 +224,28 @@ function readDecorator(state: TokenizerState): CerialToken {
     value += current(state);
     advance(state);
 
-    // Read until closing paren
+    // Read until the closing paren outside quotes. A quote with a partner later in the source holds a
+    // whole string (a ')' inside it does not end the list, a backslash is literal); a lone quote is
+    // a plain character. This is the rule DECORATOR_TOKEN applies.
     let depth = 1;
     while (!isEnd(state) && depth > 0) {
-      if (current(state) === '(') depth++;
-      if (current(state) === ')') depth--;
-      value += current(state);
+      const ch = current(state);
+      if (ch === "'" || ch === '"') {
+        const close = state.source.indexOf(ch, state.position + 1);
+        if (close !== -1) {
+          while (state.position <= close) {
+            value += current(state);
+            advance(state);
+          }
+          continue;
+        }
+      }
+      if (ch === '(') depth++;
+      if (ch === ')') depth--;
+      value += ch;
       advance(state);
     }
+    if (depth > 0) state.diagnostics?.push({ message: 'Unterminated decorator argument list', position: pos });
   }
 
   return createToken('decorator', value, pos);
@@ -233,9 +259,9 @@ function readPunctuation(state: TokenizerState): CerialToken {
   return createToken('punctuation', value, pos);
 }
 
-/** Tokenize a schema source string */
-export function tokenize(source: string): CerialToken[] {
-  const state = createState(source);
+/** Tokenize a schema source string; unterminated constructs are appended to `diagnostics` when given */
+export function tokenize(source: string, diagnostics?: TokenizerDiagnostic[]): CerialToken[] {
+  const state = createState(source, diagnostics);
   const tokens: CerialToken[] = [];
 
   while (!isEnd(state)) {
