@@ -337,12 +337,70 @@ export function scanE2eSetup(path: string, content: string, only?: ReadonlySet<n
   return refusals;
 }
 
+const TEST_TIMEOUT: Rule = {
+  rule: 'test-timeout.budget',
+  gate: 'test timeout of 60 s or more',
+  hint: 'A test that needs a minute is hiding slow setup. Move the setup to beforeAll, shrink the workload or move the case to the bench suite; a budget stays under 60 s and is the measured slowest run times three.',
+};
+
+const MIN_TEST_TIMEOUT_MS = 60_000;
+// A number or a product of numbers, so `60_000` and `60 * 1000` both read as a value.
+const TIMEOUT_VALUE = String.raw`(\d[\d_]*(?:\s*\*\s*\d[\d_]*)*)`;
+// The third argument of a test call on one line, the closer of a multi-line call, an options
+// object, the global default and mocha's setter. A script's own `--timeout` flag is a command-line
+// argument in package.json, which this code-file scan never reads.
+const TEST_TIMEOUT_FORMS: readonly RegExp[] = [
+  new RegExp(String.raw`\b(?:test|it|describe)\b.*,\s*${TIMEOUT_VALUE}\s*\)\s*;?\s*$`),
+  new RegExp(String.raw`^\s*\}\s*,\s*${TIMEOUT_VALUE}\s*\)`),
+  new RegExp(String.raw`\btimeout\s*:\s*${TIMEOUT_VALUE}`),
+  new RegExp(String.raw`\bsetDefaultTimeout\s*\(\s*${TIMEOUT_VALUE}`),
+  new RegExp(String.raw`\.timeout\s*\(\s*${TIMEOUT_VALUE}`),
+];
+const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*)/;
+
+function isTimeoutScopePath(path: string): boolean {
+  if (!isCodePath(path)) return false;
+
+  return (
+    /^apps\/[^/]+\/tests\//.test(path) ||
+    path === 'apps/vscode-extension/.vscode-test.mjs' ||
+    path.startsWith('tooling/')
+  );
+}
+
+function timeoutMs(expression: string): number {
+  return expression
+    .replaceAll('_', '')
+    .split('*')
+    .reduce((product, factor) => product * Number(factor), 1);
+}
+
+/** A test budget of 60 s or more, in the test trees, the extension's runner config and the tooling. */
+export function scanTestTimeouts(path: string, content: string): Refusal[] {
+  if (!isTimeoutScopePath(path)) return [];
+  const refusals: Refusal[] = [];
+  const lines = content.split('\n');
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index] as string;
+    if (COMMENT_LINE.test(line)) continue;
+    const over = TEST_TIMEOUT_FORMS.some((form) => {
+      const value = form.exec(line)?.[1];
+
+      return value !== undefined && timeoutMs(value) >= MIN_TEST_TIMEOUT_MS;
+    });
+    if (over) refusals.push(report(TEST_TIMEOUT, path, index, line));
+  }
+
+  return refusals;
+}
+
 export function scanFiles(files: readonly StagedFile[]): Refusal[] {
   const refusals: Refusal[] = [];
   for (const file of files) {
     refusals.push(...scanStubs(file.path, file.content));
     refusals.push(...scanTracker(file.path, file.content));
     refusals.push(...scanSuppressions(file.path, file.content));
+    refusals.push(...scanTestTimeouts(file.path, file.content));
   }
 
   return refusals;

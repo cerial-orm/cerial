@@ -3,7 +3,15 @@
 
 import { describe, expect, test } from 'bun:test';
 import { E2E_SETUP_PATTERNS, STUB_PATTERNS, TRACKER_PATTERNS } from './patterns.ts';
-import { isSourcePath, scanE2eSetup, scanStubs, scanSuppressions, scanTracker } from './scan.ts';
+import {
+  isSourcePath,
+  scanE2eSetup,
+  scanFiles,
+  scanStubs,
+  scanSuppressions,
+  scanTestTimeouts,
+  scanTracker,
+} from './scan.ts';
 import { guardRepositoryConfiguration, STUB_FIXTURES, TOMB, TRACKER_FIXTURES } from './test-support.ts';
 
 const SHIPPING = 'apps/orm/src/query/thing.ts';
@@ -273,3 +281,61 @@ describe('schema setup in an end-to-end file', () => {
 });
 
 guardRepositoryConfiguration();
+
+describe('test timeouts', () => {
+  const SPEC = 'apps/orm/tests/unit/a.test.ts';
+  const refused = 'test-timeout.budget';
+  // Built from pieces so this file does not trip the scan it tests.
+  const minute = join('60', '000');
+
+  test.each([
+    `test('x', fn, ${minute})`,
+    `it('x', async () => {}, ${join('60', '_000')});`,
+    `describe('x', () => {}, ${join('60', ' * 1000')})`,
+    `test('x', fn, { timeout: ${minute} })`,
+    `  this.timeout(${minute});`,
+    `setDefaultTimeout(${minute});`,
+    `  mocha: { timeout: ${minute} },`,
+    `  }, ${minute});`,
+    `test('x', fn, ${join('120', '000')})`,
+  ])('%s is refused', (line) => {
+    expect(rules(scanTestTimeouts(SPEC, line))).toEqual([refused]);
+  });
+
+  test.each([
+    "test('x', fn, 59_000)",
+    "test('x', fn, 59 * 1000)",
+    "test('x', fn)",
+    'this.timeout(5000);',
+    'setDefaultTimeout(30_000);',
+    '  mocha: { timeout: 20000 },',
+    `// timeout: ${minute}`,
+    `await sleep(${minute});`,
+  ])('%s passes', (line) => {
+    expect(scanTestTimeouts(SPEC, line)).toEqual([]);
+  });
+
+  test('the closer of a multi-line call reports its own line', () => {
+    const [refusal] = scanTestTimeouts(SPEC, `test('x', async () => {\n  await run();\n}, ${minute});`);
+
+    expect(refusal?.where).toBe(`${SPEC}:3`);
+  });
+
+  test.each([
+    'apps/vscode-extension/tests/e2e/a.test.ts',
+    'apps/vscode-extension/.vscode-test.mjs',
+    'tooling/hooks/a.test.ts',
+  ])('%s is in scope', (path) => {
+    expect(rules(scanTestTimeouts(path, `this.timeout(${minute});`))).toEqual([refused]);
+  });
+
+  test('the commit and tree scans run it', () => {
+    const files = [{ path: SPEC, content: `test('x', fn, ${minute})` }];
+
+    expect(rules(scanFiles(files))).toEqual([refused]);
+  });
+
+  test.each(['apps/orm/src/a.ts', 'apps/orm/package.json', 'apps/docs/content/a.mdx'])('%s is out of scope', (path) => {
+    expect(scanTestTimeouts(path, `this.timeout(${minute});`)).toEqual([]);
+  });
+});
