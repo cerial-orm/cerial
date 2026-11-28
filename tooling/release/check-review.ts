@@ -73,6 +73,15 @@ function sampleKeyCommit(repo: string, scope: readonly string[], fallback: strin
   return git(repo, ['log', '-1', '--format=%H', 'HEAD', '--', ...scope]).out || fallback;
 }
 
+/** The release tag of apps/orm/package.json's version when it exists and is an ancestor of HEAD. */
+export function releasedTag(repo: string): string | undefined {
+  const version = JSON.parse(readFileSync(join(repo, 'apps', 'orm', 'package.json'), 'utf8')).version as string;
+  const tag = `orm-v${version}`;
+  if (git(repo, ['rev-parse', '--verify', '--quiet', `refs/tags/${tag}^{commit}`]).status !== 0) return undefined;
+
+  return git(repo, ['merge-base', '--is-ancestor', tag, 'HEAD']).status === 0 ? tag : undefined;
+}
+
 function sourceFiles(root: string): string[] {
   const found: string[] = [];
   const walk = (dir: string): void => {
@@ -358,6 +367,11 @@ function main(): void {
   if (!existsSync(review)) usage(`${review} does not exist`);
   const repo = git(process.cwd(), ['rev-parse', '--show-toplevel']).out || process.cwd();
   const final = args.includes('--final');
+  const released = args.includes('--sample') ? undefined : releasedTag(repo);
+  if (released) {
+    process.stdout.write(`released as ${released}\n`);
+    process.exit(0);
+  }
   const { violations, doc, sites } = checkReview({
     repo,
     review: resolve(review),

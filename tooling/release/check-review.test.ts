@@ -498,6 +498,43 @@ describe('the command line', () => {
     expect(sampleAt(head(fx.scratch))).not.toBe(atSource);
   });
 
+  describe('once the release tag exists', () => {
+    const withOpenFinding = (): Fixture => {
+      const fx = fixture();
+      fx.model.findings.push(['f-3', 'output', 'open', '', '', '', '', '', 'fable']);
+      run(fx);
+
+      return fx;
+    };
+
+    test('prints the tag and exits zero without checking when it is an ancestor of HEAD', () => {
+      const fx = withOpenFinding();
+      fx.scratch.git('tag', 'orm-v0.3.0');
+      const done = cli(fx);
+      expect(done.status).toBe(0);
+      expect(done.stdout.trim()).toBe('released as orm-v0.3.0');
+    });
+
+    test('still checks when the tag is absent', () => {
+      const fx = withOpenFinding();
+      const refused = cli(fx);
+      expect(refused.status).toBe(1);
+      expect(refused.stdout.trim()).toBe('finding f-3 is open');
+    });
+
+    test('still checks when the tag is not an ancestor of HEAD', () => {
+      const fx = withOpenFinding();
+      const main = fx.scratch.git('rev-parse', '--abbrev-ref', 'HEAD').stdout.trim();
+      fx.scratch.git('checkout', '-b', 'side');
+      seed(fx.scratch, { 'side.txt': 'side\n' });
+      fx.scratch.git('tag', 'orm-v0.3.0');
+      fx.scratch.git('checkout', main);
+      const refused = cli(fx);
+      expect(refused.status).toBe(1);
+      expect(refused.stdout).toContain('finding f-3 is open');
+    });
+  });
+
   test('--sample prints the sampled keys', () => {
     const fx = fixture();
     run(fx);

@@ -238,6 +238,11 @@ bun run tooling/release/check-review.ts <review> --final            # everything
 bun run tooling/release/check-review.ts <review> --sample           # the interpolation sites to re-fire
 ```
 
+Once the tag `orm-v<version>` for the version in `apps/orm/package.json` exists and points at
+an ancestor of `HEAD`, the check prints `released as <tag>` and exits zero without reading the
+review: the release is out and the review that cleared it is no longer something to repair. A
+missing tag, or one on a commit `HEAD` does not contain, leaves the full check in force.
+
 ## Releasing a security fix
 
 When a release fixes a vulnerability, two things happen alongside the normal process.
