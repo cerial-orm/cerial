@@ -848,7 +848,7 @@ export interface TypedDb {
  */
 const migrationContext: LazyMigrationContext = {
   schemaName: 'CerialClient',
-  cerialVersion: '0.3.0',
+  cerialVersion: '0.3.1',
   models: Object.fromEntries(
     getMigrationModelNames().map((name) => [
       name,
