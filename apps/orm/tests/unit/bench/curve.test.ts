@@ -180,13 +180,14 @@ describe('consumer', () => {
 
 withDist('runBench', () => {
   test('reports the same types and instantiations on two runs of one tree', async () => {
-    const [first, second] = [await runBench(SMALL, { allowStale: true }), await runBench(SMALL, { allowStale: true })];
+    const once = { ...SMALL, runs: 1 };
+    const [first, second] = [await runBench(once, { allowStale: true }), await runBench(once, { allowStale: true })];
     expect(first.failures).toEqual([]);
     const key = (rows: readonly CaseRow[]): unknown[] => rows.map((r) => [r.name, r.types, r.instantiations]);
     expect(key(first.rows)).toEqual(key(second.rows));
     expect(first.rows.map((r) => r.name)).toEqual(['10', 'corpus']);
     expect(first.rows[0]!.types).toBeGreaterThan(0);
-  }, 120_000);
+  }, 40_000);
 
   test('a broken consumer query fails the run with the compiler error', async () => {
     const consumer = `import type { CerialClient } from './gen';
@@ -194,7 +195,7 @@ declare const client: CerialClient;
 export const broken = client.db.BenchModel0.findMany({ select: { notAField: true } });
 `;
     await expect(runBench({ ...SMALL, runs: 1 }, { allowStale: true, consumer })).rejects.toThrow('consumer.ts');
-  }, 120_000);
+  }, 40_000);
 
   test('a ceiling at a size that runs out of heap reports a failure, and without it the state is only reported', async () => {
     const starved = { ...SMALL, runs: 1, heapMb: 8 };
@@ -204,5 +205,5 @@ export const broken = client.db.BenchModel0.findMany({ select: { notAField: true
 
     const ceiling = await runBench({ ...starved, ceiling: 10 }, { allowStale: true });
     expect(ceiling.failures).toEqual(['5.9 ran out of heap at 10 models']);
-  }, 120_000);
+  }, 40_000);
 });

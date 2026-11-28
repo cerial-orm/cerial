@@ -25,6 +25,7 @@ All work happens in a directory under the OS temp dir, removed at exit. Redirect
 | `bun run bench -- --editor` | `--noEmit --incremental` re-check after a one-line edit, and language-server open, completion and diagnostics |
 | `bun run bench -- --runtime` | Import cost of the generated client in a fresh process, under Bun and under Node, and the per-access cost of the unknown-model guard |
 | `bun run bench:live` | The extra latency of the nested-write existence check against the write it precedes |
+| `bun run bench:tests` | The slow compile checks moved out of `bun run test`: every case under TypeScript 5.9 (`tests/unit/bench/cases.bench.ts`) and the full generated e2e tree compared with a flat select form (`tests/unit/bench/type-equivalence.bench.ts`). Needs a built `dist/` and a generated e2e client; asserts, unlike the other modes |
 
 The two compilers are TypeScript 5.9.3 and 7.0.2, installed as the `typescript-5.9` and `typescript-7` aliases in `devDependencies`. Each curve row is reported per compiler.
 

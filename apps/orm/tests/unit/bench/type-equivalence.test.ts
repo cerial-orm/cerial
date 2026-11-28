@@ -2,7 +2,6 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { CASES } from '../../../bench/cases';
 import {
   compareTrees,
   enumerateTree,
@@ -12,9 +11,7 @@ import {
 } from '../../../bench/type-equivalence';
 
 const DIST = join(import.meta.dir, '..', '..', '..', 'dist', 'index.d.mts');
-const GENERATED = join(import.meta.dir, '..', '..', 'e2e', 'generated');
 const withDist = existsSync(DIST) ? describe : describe.skip;
-const withGenerated = existsSync(DIST) && existsSync(join(GENERATED, 'index.ts')) ? describe : describe.skip;
 
 const roots: string[] = [];
 
@@ -126,7 +123,7 @@ describe('compareTrees', () => {
     expect(report.compilers).toEqual(['5.9', '7']);
     expect(report.generics).toBeGreaterThanOrEqual(3);
     expect(report.flatFallbacks).toEqual([]);
-  }, 60_000);
+  }, 20_000);
 
   test('one extra optional key fails, which mutual assignability would accept', async () => {
     const report = await compare(edited('  note?: string;\n}', '  note?: string;\n  extra?: number;\n}'));
@@ -136,21 +133,21 @@ describe('compareTrees', () => {
     for (const compiler of ['5.9', '7'] as const) {
       expect(report.failures.some((failure) => failure.compiler === compiler)).toBe(true);
     }
-  }, 60_000);
+  }, 20_000);
 
   test('readonly on one key fails', async () => {
     const report = await compare(edited('  id: string;\n  name', '  readonly id: string;\n  name'));
 
     expect(report.ok).toBe(false);
     expect(report.failures.map((failure) => failure.sample)).toContain('Item#0');
-  }, 60_000);
+  }, 20_000);
 
   test('any on one key fails', async () => {
     const report = await compare(edited('  name: string;\n  note', '  name: any;\n  note'));
 
     expect(report.ok).toBe(false);
     expect(report.failures.map((failure) => failure.sample)).toContain('Item#0');
-  }, 60_000);
+  }, 20_000);
 
   test('a type that is any after fails with the refusal, not the generic reason', async () => {
     const report = await compare(
@@ -159,14 +156,14 @@ describe('compareTrees', () => {
 
     expect(report.ok).toBe(false);
     expect(report.failures.map((failure) => failure.reason)).toContain('after is any');
-  }, 60_000);
+  }, 20_000);
 
   test('a changed generic result fails on its sample', async () => {
     const report = await compare(edited('? Item[K] : never }', '? Item[K] | null : never }'));
 
     expect(report.ok).toBe(false);
     expect(report.failures.some((failure) => failure.sample.startsWith('GetItemPayload#'))).toBe(true);
-  }, 60_000);
+  }, 20_000);
 
   test('an exported type removed fails', async () => {
     const removed = await compare({
@@ -178,7 +175,7 @@ describe('compareTrees', () => {
     expect(removed.removed).toEqual(['Wrap']);
     expect(formatReport(removed)).toContain('NOT IDENTICAL');
     expect(formatReport(removed)).toContain('removed: Wrap');
-  }, 60_000);
+  }, 20_000);
 
   test('an addition-only pair passes and reports the addition', async () => {
     const added = await compare({ ...BASE, 'index.ts': `${INDEX}export type Extra = string;\n` });
@@ -188,7 +185,7 @@ describe('compareTrees', () => {
     expect(added.ok).toBe(true);
     expect(added.added).toEqual(['Extra']);
     expect(formatReport(added)).toMatch(/^IDENTICAL: .*compilers 5\.9 and 7; added: 1 \(Extra\)/);
-  }, 60_000);
+  }, 20_000);
 
   test('an addition next to a changed type still fails', async () => {
     const report = await compare({
@@ -200,20 +197,20 @@ describe('compareTrees', () => {
     expect(report.ok).toBe(false);
     expect(report.added).toContain('Extra');
     expect(report.failures.map((failure) => failure.sample)).toContain('Item#0');
-  }, 60_000);
+  }, 20_000);
 
   test('a pair with no addition has no added clause in the summary', async () => {
     const report = await compare(BASE);
 
     expect(formatReport(report)).not.toContain('added:');
-  }, 60_000);
+  }, 20_000);
 
   test('a method instantiation that changes fails on its member sample', async () => {
     const report = await compare(edited('GetItemPayload<S>[];', 'GetItemPayload<S>[] | null;'));
 
     expect(report.ok).toBe(false);
     expect(report.failures.some((failure) => failure.sample.startsWith('ItemModel.find#'))).toBe(true);
-  }, 60_000);
+  }, 20_000);
 });
 
 withDist('depth counters', () => {
@@ -231,7 +228,7 @@ export type Objects<S> = { [K in keyof S]-?: S[K] extends object ? K : never }[k
 
     expect(report.failures).toEqual([]);
     expect(report.ok).toBe(true);
-  }, 60_000);
+  }, 20_000);
 });
 
 withDist('Flat fallback', () => {
@@ -249,27 +246,5 @@ withDist('Flat fallback', () => {
     expect(flat.ok).toBe(true);
     expect(flat.flatFallbacks).toEqual(['Pair#0']);
     expect(formatReport(flat)).toContain('compared through Flat: Pair#0');
-  }, 60_000);
-});
-
-withGenerated('the generated e2e tree', () => {
-  test('the flat select form the benchmark uses as a bound is not identical to the generated one', async () => {
-    const tree = new Map<string, string>([['consumer.ts', '']]);
-    for (const [path, text] of readTypeTree(GENERATED)) tree.set(`gen/${path}`, text);
-
-    const flat = writeTree({});
-    for (const [path, text] of CASES['flat-select'].transform(tree)) {
-      if (!path.startsWith('gen/')) continue;
-      mkdirSync(dirname(join(flat, path.slice(4))), { recursive: true });
-      writeFileSync(join(flat, path.slice(4)), text);
-    }
-
-    const identical = await compareTrees(GENERATED, GENERATED, { compilers: ['7'] });
-    const report = await compareTrees(GENERATED, flat, { compilers: ['7'] });
-
-    expect(identical.failures).toEqual([]);
-    expect(identical.ok).toBe(true);
-    expect(report.ok).toBe(false);
-    expect(report.failures.map((failure) => failure.sample)).toContain('ObjectTestUserSelect#0');
-  }, 180_000);
+  }, 20_000);
 });

@@ -74,7 +74,7 @@ withDist('select key completion', () => {
       0,
     );
     caseDir = join(root, 'case-0');
-  }, 180_000);
+  }, 20_000);
 
   afterAll(() => rmSync(root, { recursive: true, force: true }));
 
@@ -87,7 +87,7 @@ withDist('select key completion', () => {
     describe(name, () => {
       let probe: CompletionProbe;
       beforeAll(() => {
-        probe = new CompletionProbe(caseDir, kind, 90_000);
+        probe = new CompletionProbe(caseDir, kind, 15_000);
       });
       afterAll(() => probe.close());
 
@@ -111,7 +111,7 @@ withDist('select key completion', () => {
 
             expect(offered).toEqual(keys.slice(taken));
             expect(labels.length).toBe(keys.length - taken);
-          }, 120_000);
+          }, 20_000);
         }
       }
 
@@ -120,7 +120,7 @@ withDist('select key completion', () => {
         const labels = (await probe.labels(updated('{ profile: { | } }'))).map((entry) => entry.replace(/\?$/, ''));
 
         expect(OBJECT_KEYS.filter((key) => labels.includes(key))).toEqual(OBJECT_KEYS);
-      }, 120_000);
+      }, 20_000);
 
       // The relations of an include: exactly the ones not yet written
       for (const taken of [0, 1]) {
@@ -131,7 +131,7 @@ withDist('select key completion', () => {
             .filter((entry) => entry !== 'valueOf');
 
           expect(labels.toSorted()).toEqual(INCLUDE_KEYS.slice(taken).toSorted());
-        }, 120_000);
+        }, 20_000);
       }
     });
   }

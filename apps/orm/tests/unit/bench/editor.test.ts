@@ -256,7 +256,7 @@ withDist('against the real servers', () => {
       0,
     );
     caseDir = join(root, 'case-0');
-  }, 180_000);
+  }, 20_000);
 
   afterAll(() => rmSync(root, { recursive: true, force: true }));
 
@@ -265,35 +265,35 @@ withDist('against the real servers', () => {
   });
 
   test('tsserver returns completions and no errors for a valid edit', async () => {
-    const timings = await measureServer(caseDir, { kind: 'tsserver', runs: 2, edit: 'valid', timeoutMs: 90_000 });
+    const timings = await measureServer(caseDir, { kind: 'tsserver', runs: 2, edit: 'valid', timeoutMs: 15_000 });
 
     expect(timings.completions).toBeGreaterThan(0);
     expect(timings.diagnostics).toBe(0);
     expect(timings.completionMs).toBeGreaterThan(0);
-  }, 120_000);
+  }, 20_000);
 
   test('tsserver reports an error for an edit that does not type-check', async () => {
-    const timings = await measureServer(caseDir, { kind: 'tsserver', runs: 1, edit: 'error', timeoutMs: 90_000 });
+    const timings = await measureServer(caseDir, { kind: 'tsserver', runs: 1, edit: 'error', timeoutMs: 15_000 });
 
     expect(timings.diagnostics).toBeGreaterThan(0);
-  }, 120_000);
+  }, 20_000);
 
   test('the 7.0.2 row is measured: it ships a language server over stdio', async () => {
     expect(await probeSevenServer()).toEqual({ state: 'measured', protocol: 'lsp' });
-  }, 60_000);
+  }, 20_000);
 
   test('7.0.2 returns completions and no errors for a valid edit', async () => {
-    const timings = await measureServer(caseDir, { kind: 'lsp', runs: 2, edit: 'valid', timeoutMs: 90_000 });
+    const timings = await measureServer(caseDir, { kind: 'lsp', runs: 2, edit: 'valid', timeoutMs: 15_000 });
 
     expect(timings.completions).toBeGreaterThan(0);
     expect(timings.diagnostics).toBe(0);
-  }, 120_000);
+  }, 20_000);
 
   test('7.0.2 reports an error for an edit that does not type-check', async () => {
-    const timings = await measureServer(caseDir, { kind: 'lsp', runs: 1, edit: 'error', timeoutMs: 90_000 });
+    const timings = await measureServer(caseDir, { kind: 'lsp', runs: 1, edit: 'error', timeoutMs: 15_000 });
 
     expect(timings.diagnostics).toBeGreaterThan(0);
-  }, 120_000);
+  }, 20_000);
 
   test('the incremental re-check is separated from process start and leaves the consumer as it was', async () => {
     const before = await Bun.file(join(caseDir, 'consumer.ts')).text();
@@ -305,5 +305,5 @@ withDist('against the real servers', () => {
     expect(timings.instantiations.cold).toBeGreaterThan(timings.instantiations.edit ?? Infinity);
     expect(timings.recheckMs).toBeCloseTo(Math.max(0, timings.editMs - timings.noopMs), 5);
     expect(await Bun.file(join(caseDir, 'consumer.ts')).text()).toBe(before);
-  }, 120_000);
+  }, 20_000);
 });

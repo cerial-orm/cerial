@@ -448,7 +448,7 @@ withDist('the heavy cases compile clean on the e2e corpus', () => {
       expect(rows.map((row) => row.name)).toEqual([`corpus ${name}`]);
       expect(rows[0]!.state).toBe('ok');
     },
-    120_000,
+    40_000,
   );
 });
 
@@ -508,13 +508,13 @@ withDist('every case compiles clean', () => {
   ];
 
   test.each(ALL)(
-    '%s under 5.9 and 7',
+    '%s under 7',
     async (name, rowNames) => {
       const { rows } = await runBench(
         {
           sizes: [3],
           runs: 1,
-          compilers: ['5.9', '7'],
+          compilers: ['7'],
           fields: 3,
           json: null,
           ceiling: null,
@@ -527,8 +527,8 @@ withDist('every case compiles clean', () => {
 
       expect([...new Set(small.map((row) => row.name))]).toEqual([...rowNames]);
       expect(small.every((row) => row.state === 'ok' && row.types !== null)).toBe(true);
-      expect(small.length).toBe(rowNames.length * 2);
+      expect(small.length).toBe(rowNames.length);
     },
-    120_000,
+    20_000,
   );
 });

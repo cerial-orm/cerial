@@ -74,7 +74,7 @@ withDist('import cost', () => {
       expect(row.processes).toBe(MIN_PROCESSES);
     }
     expect(imports[1]!.flags).toContain(NODE_COMPILE_FLAGS.join(' '));
-  }, 120_000);
+  }, 25_000);
 
   test('a broken generated tree fails the import row', async () => {
     const tamper = (genDir: string): void =>
@@ -83,7 +83,7 @@ withDist('import cost', () => {
     await expect(runRuntime({ bench: SMALL, processes: MIN_PROCESSES }, { allowStale: true, tamper })).rejects.toThrow(
       /import failed|compile step failed/,
     );
-  }, 120_000);
+  }, 25_000);
 
   test('the node compile skips type checking: a type error still compiles and imports', async () => {
     const tamper = (genDir: string): void =>
@@ -93,7 +93,7 @@ withDist('import cost', () => {
 
     expect(NODE_COMPILE_FLAGS).toContain('--noCheck');
     expect(imports.map((row) => row.runtime)).toEqual(['bun', 'node']);
-  }, 120_000);
+  }, 25_000);
 
   test('the node compile still refuses a syntax error', async () => {
     const tamper = (genDir: string): void => appendFileSync(join(genDir, 'index.ts'), '\nexport const = ;\n');
@@ -101,5 +101,5 @@ withDist('import cost', () => {
     await expect(runRuntime({ bench: SMALL, processes: MIN_PROCESSES }, { allowStale: true, tamper })).rejects.toThrow(
       /failed/,
     );
-  }, 120_000);
+  }, 25_000);
 });

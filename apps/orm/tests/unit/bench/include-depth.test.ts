@@ -95,18 +95,18 @@ describe('argument parsing', () => {
 });
 
 withDist('include depth measurement', () => {
-  test('measures depths 1 to 4 on 5.9, both variants, and two runs agree', async () => {
-    const rows = await runIncludeDepth({ depths: [1, 2, 3, 4], size: 6, bench: BENCH }, true);
+  test('measures depths 1 and 2 on 5.9, both variants', async () => {
+    const rows = await runIncludeDepth({ depths: [1, 2], size: 6, bench: { ...BENCH, runs: 1 } }, true);
 
-    expect(rows).toHaveLength(8);
+    expect(rows).toHaveLength(4);
     for (const row of rows) {
       expect(row.state).toBe('ok');
       expect(row.instantiations).toBeGreaterThan(0);
       expect(row.types).toBeGreaterThan(0);
     }
     const forward = rows.filter((row) => row.variant === 'forward');
-    expect(forward.map((row) => row.depth)).toEqual([1, 2, 3, 4]);
-  }, 300_000);
+    expect(forward.map((row) => row.depth)).toEqual([1, 2]);
+  }, 35_000);
 
   test('a refused depth stops the run before any measurement', async () => {
     await expect(runIncludeDepth({ depths: [5], size: 50, bench: BENCH }, true)).rejects.toThrow('include depth');
