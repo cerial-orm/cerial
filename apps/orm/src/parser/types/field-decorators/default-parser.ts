@@ -7,7 +7,8 @@ import { createDecorator } from '../ast';
 
 /** Extract value from @default(value) */
 export function extractDefaultValue(token: string): unknown {
-  const match = token.match(/^@default\((.+)\)$/);
+  // The s flag lets '.' match U+2028 and U+2029, which are legal inside a quoted value
+  const match = token.match(/^@default\((.+)\)$/s);
   if (!match) return undefined;
 
   const valueStr = match[1]!.trim();

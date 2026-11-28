@@ -160,8 +160,8 @@ describe('strings', () => {
     }
   });
 
-  test('passes a default holding //, since the parser keeps it', () => {
-    for (const value of ['a // b', 'x//', '//', 'http://x'])
+  test('passes a default holding //, U+2028 or U+2029, since the parser keeps them', () => {
+    for (const value of ['a // b', 'x//', '//', 'http://x', 'a\u2028b', 'a\u2029b'])
       expect(ids(withDefault(value)), value).toEqual([]);
   });
 

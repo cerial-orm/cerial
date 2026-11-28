@@ -35,6 +35,8 @@ const HOSTILE = [
   { label: 'parenthesised word', schema: '(x)', value: '(x)' },
   { label: 'line comment marker', schema: 'a // b', value: 'a // b' },
   { label: 'url', schema: 'http://x', value: 'http://x' },
+  { label: 'line separator', schema: 'a\u2028b', value: 'a\u2028b' },
+  { label: 'paragraph separator', schema: 'a\u2029b', value: 'a\u2029b' },
 ];
 
 const quotedSurql = (v: string) => `'${v.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
@@ -202,6 +204,17 @@ describe('generated DDL', () => {
 
     expect(ddl).toContain('DEFAULT 1h30m');
     expect(ddl).toContain('DEFAULT 500ms');
+  });
+
+  test('keeps U+2028 and U+2029 literally in a default', () => {
+    const ddl = ddlFor(`model ${SANDBOX_TABLE} {
+  id Record @id
+  a String @default("x\u2028y")
+  b String @default("x\u2029y")
+}`).join('\n');
+
+    expect(ddl).toContain("DEFAULT 'x\u2028y'");
+    expect(ddl).toContain("DEFAULT 'x\u2029y'");
   });
 
   test.skipIf(!dbReachable)(
