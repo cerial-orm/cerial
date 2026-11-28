@@ -252,6 +252,18 @@ describe('schema setup in an end-to-end file', () => {
     expect(rules(scanE2eSetup(path, 'await client.migrate();'))).toEqual(['e2e-setup.migrate']);
   });
 
+  test('the TS and mixed multi-schema spec may migrate its own clients', () => {
+    const path = 'apps/orm/tests/e2e/multi-schema/ts-and-mixed-entries.test.ts';
+
+    expect(scanE2eSetup(path, 'await client.migrate();')).toEqual([]);
+  });
+
+  test('an unlisted multi-schema spec is still refused a migrate call', () => {
+    const path = 'apps/orm/tests/e2e/multi-schema/other-entries.test.ts';
+
+    expect(rules(scanE2eSetup(path, 'await client.migrate();'))).toEqual(['e2e-setup.migrate']);
+  });
+
   test('only the lines the caller names are read', () => {
     const content = 'await client.migrate();\nfine;\nawait client.migrate();';
 
