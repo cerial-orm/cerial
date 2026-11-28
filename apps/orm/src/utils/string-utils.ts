@@ -62,6 +62,9 @@ export function normalizeWhitespace(str: string): string {
 export function removeComments(line: string): string {
   let inSingleQuote = false;
   let inDoubleQuote = false;
+  // Text kept so far; a block comment is cut out in place so one line of many comments needs no recursion
+  const kept: string[] = [];
+  let from = 0;
 
   for (let i = 0; i < line.length; i++) {
     const ch = line[i];
@@ -79,22 +82,24 @@ export function removeComments(line: string): string {
 
     // Check for // comment
     if (ch === '/' && line[i + 1] === '/') {
-      return line.slice(0, i);
+      return kept.join('') + line.slice(from, i);
     }
     // Check for # comment
     if (ch === '#') {
-      return line.slice(0, i);
+      return kept.join('') + line.slice(from, i);
     }
     // Check for block comment
     if (ch === '/' && line[i + 1] === '*') {
       const close = line.indexOf('*/', i + 2);
-      if (close === -1) return line.slice(0, i);
+      if (close === -1) return kept.join('') + line.slice(from, i);
 
-      return line.slice(0, i) + removeComments(line.slice(close + 2));
+      kept.push(line.slice(from, i));
+      from = close + 2;
+      i = close + 1;
     }
   }
 
-  return line;
+  return kept.join('') + line.slice(from);
 }
 
 /** Indent a string by a given number of spaces */
