@@ -33,7 +33,8 @@ import {
 /**
  * Topological sort for types with extends chains.
  * Returns items ordered so that parents come before children.
- * Assumes no cycles (validator catches those before resolution).
+ * The CLI validator refuses cycles first; a direct caller that skips it gets a throw naming the cycle,
+ * because merging a cycle would silently drop one side's fields.
  */
 function topologicalSort<T extends { name: string; extends?: string }>(items: readonly T[]): T[] {
   const byName = new Map<string, T>();
@@ -43,20 +44,22 @@ function topologicalSort<T extends { name: string; extends?: string }>(items: re
 
   const sorted: T[] = [];
   const visited = new Set<string>();
-  const visiting = new Set<string>();
+  const path: string[] = [];
 
   function visit(item: T): void {
     if (visited.has(item.name)) return;
-    if (visiting.has(item.name)) return; // cycle — skip (validator handles)
+    if (path.includes(item.name)) {
+      throw new Error(`Circular extends: ${[...path.slice(path.indexOf(item.name)), item.name].join(' → ')}`);
+    }
 
-    visiting.add(item.name);
+    path.push(item.name);
 
     if (item.extends) {
       const parent = byName.get(item.extends);
       if (parent) visit(parent);
     }
 
-    visiting.delete(item.name);
+    path.pop();
     visited.add(item.name);
     sorted.push(item);
   }
