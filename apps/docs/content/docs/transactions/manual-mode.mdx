@@ -311,6 +311,12 @@ Use `await using` (TypeScript 5.2+) to guarantee cleanup without try/catch. When
 
 This replaces try/catch/cancel boilerplate entirely.
 
+Plain `using` (without `await`) works the same way, but a synchronous scope exit cannot wait for the database. The transaction is marked cancelled immediately, so using it afterwards throws, and the cancel runs in the background. If that cancel fails, Cerial reports it as a `console.warn` message that includes the database error. Prefer `await using` when you need the cancel to finish before the scope exits.
+
+:::caution
+The warning for a failed cancel under plain `using` is not yet available in the current release. It will ship in an upcoming version.
+:::
+
 ## Isolation
 
 Uncommitted changes are not visible outside the transaction. Other queries against `client.db` won't see in-progress writes until `commit()` succeeds:

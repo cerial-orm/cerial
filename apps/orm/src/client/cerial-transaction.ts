@@ -85,8 +85,11 @@ export class CerialTransaction {
 
   [Symbol.dispose](): void {
     if (this._state === 'active') {
-      // Schedule cancel — can't await in sync dispose
-      this._txn.cancel().catch(() => {});
+      // Can't await in sync dispose, so a failed cancel is reported as a warning instead of thrown.
+      this._txn.cancel().catch((error: unknown) => {
+        const reason = error instanceof Error ? error.message : String(error);
+        console.warn(`Cerial: transaction cancel failed during dispose: ${reason}`);
+      });
       this._state = 'cancelled';
     }
   }
