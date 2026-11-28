@@ -9,6 +9,7 @@ import type { ASTCompositeDirective, ASTDecorator, ASTField, ASTModel, ASTObject
 import type { AlignedField } from './aligner';
 import { alignFields } from './aligner';
 import type { CommentMap } from './comment-attacher';
+import { formatCloseComment } from './comment-attacher';
 import { sortDecorators } from './rules';
 import type { SourceLayout } from './layout';
 import { blankLinesBetweenNodes } from './layout';
@@ -275,8 +276,8 @@ function printBlock(
     }
   }
 
-  // 7. Closing brace
-  lines.push('}');
+  // 7. Closing brace with the comment that followed it
+  lines.push(`}${formatCloseComment(comments, blockKey)}`);
 
   return lines.join('\n');
 }

@@ -18,6 +18,7 @@ import type { CerialToken, SchemaAST } from '../types';
  * - `'tuple:Name'` — tuple-level comments
  * - `'field:BlockName.fieldName'` — field-level comments
  * - `'directive:ModelName.@@name'` — directive-level comments
+ * - `'close:<block key>'` — the comment after a block's closing `}`, kept in `trailing`
  * - `'between:N'` — orphan comments that can't be attached to any node
  */
 export type CommentMap = Map<string, { leading: CerialToken[]; trailing: CerialToken[] }>;
@@ -203,6 +204,13 @@ export function attachComments(tokens: CerialToken[], ast: SchemaAST): CommentMa
   return map;
 }
 
+/** The text to append after a block's closing `}`: the comment that followed it in the source, or '' */
+export function formatCloseComment(comments: CommentMap, blockKey: string): string {
+  const entry = comments.get(`close:${blockKey}`);
+
+  return entry?.trailing.length ? ` ${entry.trailing.map((c) => c.value).join(' ')}` : '';
+}
+
 /** Find which block contains the given line */
 function findContainingBlock(blocks: BlockNode[], line: number): BlockNode | undefined {
   return blocks.find((b) => line >= b.startLine && line <= b.endLine);
@@ -210,6 +218,16 @@ function findContainingBlock(blocks: BlockNode[], line: number): BlockNode | und
 
 /** Attach a comment to a node within or on a block */
 function attachToBlock(map: CommentMap, block: BlockNode, comment: CerialToken, commentLine: number): void {
+  // A line comment runs to the end of its line, so on the line of the closing brace it can only follow it
+  const closeLine =
+    commentLine === block.endLine &&
+    (block.startLine === block.endLine || !block.children?.some((c) => c.line === commentLine));
+  if (closeLine) {
+    getOrCreate(map, `close:${block.key}`).trailing.push(comment);
+
+    return;
+  }
+
   if (block.children?.length) {
     // Block has field/directive children — try to attach to nearest child
 

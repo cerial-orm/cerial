@@ -16,6 +16,7 @@ import type {
 } from '../types';
 import { SIZED_NUMBER_TYPES } from '../parser/types/field-types/sized-number-parser';
 import type { CommentMap } from './comment-attacher';
+import { formatCloseComment } from './comment-attacher';
 import type { SourceLayout } from './layout';
 import type { FormatConfig } from './types';
 
@@ -226,7 +227,7 @@ export function printEnum(
     body = formatMultiLine('enum', node.name, items, getIndent(config), config.trailingComma, extendsClause);
   }
 
-  return leading + body;
+  return leading + body + formatCloseComment(comments, `enum:${node.name}`);
 }
 
 /**
@@ -254,7 +255,7 @@ export function printLiteral(
     body = formatMultiLine('literal', node.name, items, getIndent(config), config.trailingComma, extendsClause);
   }
 
-  return leading + body;
+  return leading + body + formatCloseComment(comments, `literal:${node.name}`);
 }
 
 /**
@@ -281,5 +282,5 @@ export function printTuple(
     body = formatMultiLine('tuple', node.name, items, getIndent(config), config.trailingComma, extendsClause);
   }
 
-  return leading + body;
+  return leading + body + formatCloseComment(comments, `tuple:${node.name}`);
 }
