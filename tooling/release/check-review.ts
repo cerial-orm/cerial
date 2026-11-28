@@ -68,6 +68,11 @@ function compareVersions(a: number[], b: number[]): number {
   return 0;
 }
 
+/** The newest commit at or before HEAD that changes the review's scope, so a docs-only commit keeps the sample. */
+function sampleKeyCommit(repo: string, scope: readonly string[], fallback: string): string {
+  return git(repo, ['log', '-1', '--format=%H', 'HEAD', '--', ...scope]).out || fallback;
+}
+
 function sourceFiles(root: string): string[] {
   const found: string[] = [];
   const walk = (dir: string): void => {
@@ -330,7 +335,7 @@ export function checkReview(options: CheckOptions): CheckResult {
   }
 
   if (final) {
-    for (const key of sampleSites(headSha.out, sites, classes)) {
+    for (const key of sampleSites(sampleKeyCommit(repo, scope, headSha.out), sites, classes)) {
       if (!refired.has(key)) violations.push(`sampled site has no re-fire row: ${key}`);
     }
   }
@@ -364,7 +369,8 @@ function main(): void {
     const classes = new Map(
       (doc.tables.get('sites')?.rows ?? []).map((row) => [unwrap(row.key ?? ''), row.class ?? '']),
     );
-    const head = git(repo, ['rev-parse', '--verify', `${doc.fields.reviewed_head ?? ''}^{commit}`]).out;
+    const reviewed = git(repo, ['rev-parse', '--verify', `${doc.fields.reviewed_head ?? ''}^{commit}`]).out;
+    const head = sampleKeyCommit(repo, scopeOf(doc), reviewed);
     for (const key of sampleSites(head, sites, classes)) process.stdout.write(`${key}\n`);
 
     return;

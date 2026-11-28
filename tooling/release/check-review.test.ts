@@ -474,6 +474,30 @@ describe('the command line', () => {
     expect(cli(fx, '--through', 'nonsense').status).toBe(2);
   });
 
+  test('--sample keeps its keys when reviewed_head moves over a docs-only commit, and changes them after a source commit', () => {
+    const fx = fixture();
+    const many = Array.from(
+      { length: 60 },
+      (_, i) => `export const s${i} = (v${i}: string): string => \`SELECT \${v${i}} FROM t\`;`,
+    );
+    const manySource = `${many.join('\n')}\n`;
+    seed(fx.scratch, { 'apps/orm/src/many.ts': manySource });
+    const sampleAt = (sha: string): string => {
+      fx.model.front.reviewed_head = sha;
+      run(fx);
+
+      return cli(fx, '--sample').stdout;
+    };
+    const atSource = sampleAt(head(fx.scratch));
+    expect(atSource.trim().split('\n')).toHaveLength(25);
+
+    seed(fx.scratch, { 'docs/readme.md': 'notes\n' });
+    expect(sampleAt(head(fx.scratch))).toBe(atSource);
+
+    seed(fx.scratch, { 'apps/orm/src/many.ts': `${manySource}export const extra = 1;\n` });
+    expect(sampleAt(head(fx.scratch))).not.toBe(atSource);
+  });
+
   test('--sample prints the sampled keys', () => {
     const fx = fixture();
     run(fx);
