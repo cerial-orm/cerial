@@ -65,6 +65,11 @@ function generateFieldMetadata(field: FieldMetadata): string {
     parts.push(`isFlexible: true`);
   }
 
+  // The runtime validator and the tuple-element default filler read this to leave an omitted key to the database
+  if (field.uuidDecorator) {
+    parts.push(`uuidDecorator: '${field.uuidDecorator}'`);
+  }
+
   // Include isReadonly when true
   if (field.isReadonly) {
     parts.push(`isReadonly: true`);

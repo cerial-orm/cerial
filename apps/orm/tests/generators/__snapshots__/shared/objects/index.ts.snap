@@ -39,6 +39,7 @@ export type * from './szuint64obj.js';
 export type * from './szfloat16obj.js';
 export type * from './szfloat32obj.js';
 export type * from './uuidinfo.js';
+export type * from './uuidautoinfo.js';
 export type * from './location.js';
 export type * from './dock.js';
 export type * from './slot.js';

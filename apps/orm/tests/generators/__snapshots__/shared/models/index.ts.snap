@@ -90,6 +90,8 @@ export type * from './uuidbasic.js';
 export type * from './uuiddecorated.js';
 export type * from './uuidwithobject.js';
 export type * from './uuidwithtuple.js';
+export type * from './uuidautoobject.js';
+export type * from './uuidautotuple.js';
 export type * from './arraydecoratortest.js';
 export type * from './scalararrays.js';
 export type * from './warehouse.js';

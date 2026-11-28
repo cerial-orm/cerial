@@ -45,3 +45,28 @@ model UuidWithTuple {
   pair UuidPair
   optPair UuidPair?
 }
+
+object UuidAutoInfo {
+  label String
+  plainId Uuid
+  autoId Uuid @uuid
+  autoV4 Uuid @uuid4
+  autoV7 Uuid @uuid7
+}
+
+tuple UuidAutoPair {
+  label String,
+  UuidAutoInfo
+}
+
+model UuidAutoObject {
+  id Record @id
+  name String
+  meta UuidAutoInfo
+}
+
+model UuidAutoTuple {
+  id Record @id
+  name String
+  pair UuidAutoPair
+}

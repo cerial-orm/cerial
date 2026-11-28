@@ -40,3 +40,25 @@ export const UuidWithTuple = model('UuidWithTuple', {
   pair: f.tuple(UuidPair),
   optPair: f.tuple(UuidPair).optional(),
 });
+
+export const UuidAutoInfo = object('UuidAutoInfo', {
+  label: f.string(),
+  plainId: f.uuid(),
+  autoId: f.uuid().uuid(),
+  autoV4: f.uuid().uuid4(),
+  autoV7: f.uuid().uuid7(),
+});
+
+export const UuidAutoPair = tuple('UuidAutoPair', [e.string().named('label'), e.object(UuidAutoInfo)]);
+
+export const UuidAutoObject = model('UuidAutoObject', {
+  id: f.record().id(),
+  name: f.string(),
+  meta: f.object(UuidAutoInfo),
+});
+
+export const UuidAutoTuple = model('UuidAutoTuple', {
+  id: f.record().id(),
+  name: f.string(),
+  pair: f.tuple(UuidAutoPair),
+});

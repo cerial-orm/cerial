@@ -1,3 +1,18 @@
+-- UuidAutoObject
+DEFINE TABLE OVERWRITE uuid_auto_object SCHEMAFULL;
+DEFINE FIELD OVERWRITE name ON TABLE uuid_auto_object TYPE string;
+DEFINE FIELD OVERWRITE meta ON TABLE uuid_auto_object TYPE object;
+DEFINE FIELD OVERWRITE meta.label ON TABLE uuid_auto_object TYPE string;
+DEFINE FIELD OVERWRITE meta.plainId ON TABLE uuid_auto_object TYPE uuid;
+DEFINE FIELD OVERWRITE meta.autoId ON TABLE uuid_auto_object TYPE option<uuid> DEFAULT rand::uuid();
+DEFINE FIELD OVERWRITE meta.autoV4 ON TABLE uuid_auto_object TYPE option<uuid> DEFAULT rand::uuid::v4();
+DEFINE FIELD OVERWRITE meta.autoV7 ON TABLE uuid_auto_object TYPE option<uuid> DEFAULT rand::uuid::v7();
+
+-- UuidAutoTuple
+DEFINE TABLE OVERWRITE uuid_auto_tuple SCHEMAFULL;
+DEFINE FIELD OVERWRITE name ON TABLE uuid_auto_tuple TYPE string;
+DEFINE FIELD OVERWRITE pair ON TABLE uuid_auto_tuple TYPE [string, { label: string, plainId: uuid, autoId: option<uuid>, autoV4: option<uuid>, autoV7: option<uuid> }];
+
 -- UuidBasic
 DEFINE TABLE OVERWRITE uuid_basic SCHEMAFULL;
 DEFINE FIELD OVERWRITE name ON TABLE uuid_basic TYPE string;

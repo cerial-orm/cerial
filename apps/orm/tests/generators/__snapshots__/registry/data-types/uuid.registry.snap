@@ -1,5 +1,179 @@
 {
   "models": {
+    "UuidAutoObject": {
+      "compositeDirectives": [],
+      "fields": [
+        {
+          "isId": true,
+          "isIndexed": false,
+          "isRequired": false,
+          "isUnique": true,
+          "name": "id",
+          "type": "record"
+        },
+        {
+          "isId": false,
+          "isIndexed": false,
+          "isRequired": true,
+          "isUnique": false,
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "isId": false,
+          "isIndexed": false,
+          "isRequired": true,
+          "isUnique": false,
+          "name": "meta",
+          "objectInfo": {
+            "fields": [
+              {
+                "isId": false,
+                "isIndexed": false,
+                "isRequired": true,
+                "isUnique": false,
+                "name": "label",
+                "type": "string"
+              },
+              {
+                "isId": false,
+                "isIndexed": false,
+                "isRequired": true,
+                "isUnique": false,
+                "name": "plainId",
+                "type": "uuid"
+              },
+              {
+                "isId": false,
+                "isIndexed": false,
+                "isRequired": false,
+                "isUnique": false,
+                "name": "autoId",
+                "type": "uuid",
+                "uuidDecorator": "uuid"
+              },
+              {
+                "isId": false,
+                "isIndexed": false,
+                "isRequired": false,
+                "isUnique": false,
+                "name": "autoV4",
+                "type": "uuid",
+                "uuidDecorator": "uuid4"
+              },
+              {
+                "isId": false,
+                "isIndexed": false,
+                "isRequired": false,
+                "isUnique": false,
+                "name": "autoV7",
+                "type": "uuid",
+                "uuidDecorator": "uuid7"
+              }
+            ],
+            "objectName": "UuidAutoInfo"
+          },
+          "type": "object"
+        }
+      ],
+      "name": "UuidAutoObject",
+      "tableName": "uuid_auto_object"
+    },
+    "UuidAutoTuple": {
+      "compositeDirectives": [],
+      "fields": [
+        {
+          "isId": true,
+          "isIndexed": false,
+          "isRequired": false,
+          "isUnique": true,
+          "name": "id",
+          "type": "record"
+        },
+        {
+          "isId": false,
+          "isIndexed": false,
+          "isRequired": true,
+          "isUnique": false,
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "isId": false,
+          "isIndexed": false,
+          "isRequired": true,
+          "isUnique": false,
+          "name": "pair",
+          "tupleInfo": {
+            "elements": [
+              {
+                "index": 0,
+                "isOptional": false,
+                "name": "label",
+                "type": "string"
+              },
+              {
+                "index": 1,
+                "isOptional": false,
+                "objectInfo": {
+                  "fields": [
+                    {
+                      "isId": false,
+                      "isIndexed": false,
+                      "isRequired": true,
+                      "isUnique": false,
+                      "name": "label",
+                      "type": "string"
+                    },
+                    {
+                      "isId": false,
+                      "isIndexed": false,
+                      "isRequired": true,
+                      "isUnique": false,
+                      "name": "plainId",
+                      "type": "uuid"
+                    },
+                    {
+                      "isId": false,
+                      "isIndexed": false,
+                      "isRequired": false,
+                      "isUnique": false,
+                      "name": "autoId",
+                      "type": "uuid",
+                      "uuidDecorator": "uuid"
+                    },
+                    {
+                      "isId": false,
+                      "isIndexed": false,
+                      "isRequired": false,
+                      "isUnique": false,
+                      "name": "autoV4",
+                      "type": "uuid",
+                      "uuidDecorator": "uuid4"
+                    },
+                    {
+                      "isId": false,
+                      "isIndexed": false,
+                      "isRequired": false,
+                      "isUnique": false,
+                      "name": "autoV7",
+                      "type": "uuid",
+                      "uuidDecorator": "uuid7"
+                    }
+                  ],
+                  "objectName": "UuidAutoInfo"
+                },
+                "type": "object"
+              }
+            ],
+            "tupleName": "UuidAutoPair"
+          },
+          "type": "tuple"
+        }
+      ],
+      "name": "UuidAutoTuple",
+      "tableName": "uuid_auto_tuple"
+    },
     "UuidBasic": {
       "compositeDirectives": [],
       "fields": [
@@ -82,7 +256,8 @@
           "isRequired": false,
           "isUnique": false,
           "name": "autoId",
-          "type": "uuid"
+          "type": "uuid",
+          "uuidDecorator": "uuid"
         },
         {
           "isId": false,
@@ -90,7 +265,8 @@
           "isRequired": false,
           "isUnique": false,
           "name": "autoV4",
-          "type": "uuid"
+          "type": "uuid",
+          "uuidDecorator": "uuid4"
         },
         {
           "isId": false,
@@ -98,7 +274,8 @@
           "isRequired": false,
           "isUnique": false,
           "name": "autoV7",
-          "type": "uuid"
+          "type": "uuid",
+          "uuidDecorator": "uuid7"
         },
         {
           "isId": false,
@@ -106,7 +283,8 @@
           "isRequired": false,
           "isUnique": false,
           "name": "optAutoId",
-          "type": "uuid"
+          "type": "uuid",
+          "uuidDecorator": "uuid"
         }
       ],
       "name": "UuidDecorated",
@@ -169,7 +347,8 @@
                 "isRequired": false,
                 "isUnique": false,
                 "name": "autoGenId",
-                "type": "uuid"
+                "type": "uuid",
+                "uuidDecorator": "uuid"
               }
             ],
             "objectName": "UuidInfo"
@@ -214,7 +393,8 @@
                 "isRequired": false,
                 "isUnique": false,
                 "name": "autoGenId",
-                "type": "uuid"
+                "type": "uuid",
+                "uuidDecorator": "uuid"
               }
             ],
             "objectName": "UuidInfo"
@@ -296,6 +476,54 @@
     }
   },
   "objects": {
+    "UuidAutoInfo": {
+      "fields": [
+        {
+          "isId": false,
+          "isIndexed": false,
+          "isRequired": true,
+          "isUnique": false,
+          "name": "label",
+          "type": "string"
+        },
+        {
+          "isId": false,
+          "isIndexed": false,
+          "isRequired": true,
+          "isUnique": false,
+          "name": "plainId",
+          "type": "uuid"
+        },
+        {
+          "isId": false,
+          "isIndexed": false,
+          "isRequired": false,
+          "isUnique": false,
+          "name": "autoId",
+          "type": "uuid",
+          "uuidDecorator": "uuid"
+        },
+        {
+          "isId": false,
+          "isIndexed": false,
+          "isRequired": false,
+          "isUnique": false,
+          "name": "autoV4",
+          "type": "uuid",
+          "uuidDecorator": "uuid4"
+        },
+        {
+          "isId": false,
+          "isIndexed": false,
+          "isRequired": false,
+          "isUnique": false,
+          "name": "autoV7",
+          "type": "uuid",
+          "uuidDecorator": "uuid7"
+        }
+      ],
+      "name": "UuidAutoInfo"
+    },
     "UuidInfo": {
       "fields": [
         {
@@ -328,13 +556,78 @@
           "isRequired": false,
           "isUnique": false,
           "name": "autoGenId",
-          "type": "uuid"
+          "type": "uuid",
+          "uuidDecorator": "uuid"
         }
       ],
       "name": "UuidInfo"
     }
   },
   "tuples": {
+    "UuidAutoPair": {
+      "elements": [
+        {
+          "index": 0,
+          "isOptional": false,
+          "name": "label",
+          "type": "string"
+        },
+        {
+          "index": 1,
+          "isOptional": false,
+          "objectInfo": {
+            "fields": [
+              {
+                "isId": false,
+                "isIndexed": false,
+                "isRequired": true,
+                "isUnique": false,
+                "name": "label",
+                "type": "string"
+              },
+              {
+                "isId": false,
+                "isIndexed": false,
+                "isRequired": true,
+                "isUnique": false,
+                "name": "plainId",
+                "type": "uuid"
+              },
+              {
+                "isId": false,
+                "isIndexed": false,
+                "isRequired": false,
+                "isUnique": false,
+                "name": "autoId",
+                "type": "uuid",
+                "uuidDecorator": "uuid"
+              },
+              {
+                "isId": false,
+                "isIndexed": false,
+                "isRequired": false,
+                "isUnique": false,
+                "name": "autoV4",
+                "type": "uuid",
+                "uuidDecorator": "uuid4"
+              },
+              {
+                "isId": false,
+                "isIndexed": false,
+                "isRequired": false,
+                "isUnique": false,
+                "name": "autoV7",
+                "type": "uuid",
+                "uuidDecorator": "uuid7"
+              }
+            ],
+            "objectName": "UuidAutoInfo"
+          },
+          "type": "object"
+        }
+      ],
+      "name": "UuidAutoPair"
+    },
     "UuidPair": {
       "elements": [
         {

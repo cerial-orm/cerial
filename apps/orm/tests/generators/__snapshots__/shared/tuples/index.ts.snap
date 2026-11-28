@@ -40,6 +40,7 @@ export type * from './szuint64tup.js';
 export type * from './szfloat16tup.js';
 export type * from './szfloat32tup.js';
 export type * from './uuidpair.js';
+export type * from './uuidautopair.js';
 export type * from './extbasepair.js';
 export type * from './exttriple.js';
 export type * from './extnamedpair.js';

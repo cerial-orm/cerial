@@ -1,3 +1,698 @@
+// ===== models/uuidautoobject.ts =====
+/**
+ * Generated types for UuidAutoObject
+ * Do not edit manually
+ */
+
+import type { Object as O, Any as A } from 'ts-toolbelt';
+import { CerialId } from 'cerial';
+import type { RecordIdInput } from 'cerial';
+import type { SqlFragment } from 'cerial';
+import type {
+  DeleteUniqueReturn,
+  DeleteUniqueReturnType,
+  UpdateUniqueReturn,
+  UpdateUniqueReturnType,
+  UpsertReturn,
+  UpsertReturnType,
+  UpsertArrayReturnType,
+  ResolveFieldSelect,
+  SafeUnset,
+  SelectArg,
+  DataArg,
+  IncludeArg,
+  GroupByArg,
+  GroupByRow,
+  GroupMember,
+} from '../index.js';
+import type { CerialQueryPromise } from '../index.js';
+import type { CerialTransaction, ModelMetadata } from 'cerial';
+import type { AtLeastOne } from '../index.js';
+import type {
+  UuidAutoInfo,
+  UuidAutoInfoInput,
+  UuidAutoInfoWhere,
+  UuidAutoInfoSelect,
+  UuidAutoInfoOrderBy,
+  UuidAutoInfoCreateInput,
+} from '../objects/uuidautoinfo.js';
+export interface UuidAutoObject {
+  id: CerialId<string>;
+  name: string;
+  meta: UuidAutoInfo;
+}
+
+export interface UuidAutoObjectInput {
+  id?: string;
+  name: string;
+  meta: UuidAutoInfoInput;
+}
+
+export interface UuidAutoObjectWhere {
+  id?:
+    | RecordIdInput<string>
+    | ({
+        eq?: RecordIdInput<string>;
+        neq?: RecordIdInput<string>;
+      } & {
+        contains?: string;
+        startsWith?: string;
+        endsWith?: string;
+      } & {
+        in?: RecordIdInput<string>[];
+        notIn?: RecordIdInput<string>[];
+      } & {});
+  name?:
+    | string
+    | ({
+        eq?: string;
+        neq?: string;
+      } & {
+        contains?: string;
+        startsWith?: string;
+        endsWith?: string;
+      } & {
+        in?: string[];
+        notIn?: string[];
+      } & {});
+  meta?: UuidAutoInfoWhere;
+  $raw?: SqlFragment;
+  AND?: UuidAutoObjectWhere[];
+  OR?: UuidAutoObjectWhere[];
+  NOT?: UuidAutoObjectWhere;
+}
+
+export type UuidAutoObjectWhereInput = UuidAutoObjectWhere;
+
+export type UuidAutoObjectFindUniqueWhere = { id: RecordIdInput<string> } & Omit<UuidAutoObjectWhere, 'id'>;
+
+export type UuidAutoObjectCreate = O.Optional<O.Omit<UuidAutoObjectInput, 'meta'>, 'id'> & {
+  meta: UuidAutoInfoCreateInput;
+};
+
+export type UuidAutoObjectNestedCreate = O.Optional<UuidAutoObjectInput, 'id'>;
+
+export type UuidAutoObjectCreateInput = UuidAutoObjectCreate;
+
+export type UuidAutoObjectUpdate = Partial<O.Omit<UuidAutoObjectInput, 'id' | 'meta'>> & {
+  meta?: Partial<UuidAutoInfoInput> | { set: UuidAutoInfoInput };
+};
+
+export type UuidAutoObjectUpdateInput = UuidAutoObjectUpdate;
+
+export type UuidAutoObjectUnset = {
+  meta?: {
+    autoId?: true;
+    autoV4?: true;
+    autoV7?: true;
+  };
+};
+
+export interface UuidAutoObjectSelectFields {
+  id?: boolean;
+  name?: boolean;
+  meta?: boolean | UuidAutoInfoSelect;
+}
+
+export type UuidAutoObjectSelect = AtLeastOne<UuidAutoObjectSelectFields>;
+
+export interface UuidAutoObjectOrderBy {
+  id?: 'asc' | 'desc';
+  name?: 'asc' | 'desc';
+  meta?: UuidAutoInfoOrderBy;
+}
+
+export interface UuidAutoObjectGroupByKeys {
+  id?: true;
+  name?: true;
+  meta?: { label?: true; plainId?: true; autoId?: true; autoV4?: true; autoV7?: true };
+}
+
+export interface UuidAutoObjectCountAggregate {
+  _all?: true;
+  id?: true;
+  name?: true;
+  meta?: true;
+}
+
+export interface UuidAutoObjectMinMaxAggregate {
+  id?: true;
+  name?: true;
+}
+
+export interface UuidAutoObjectGroupAggregate {
+  id?: true;
+  name?: true;
+}
+
+export interface UuidAutoObjectGroupByOrderBy {
+  id?: 'asc' | 'desc';
+  name?: 'asc' | 'desc';
+  meta?: {
+    label?: 'asc' | 'desc';
+    plainId?: 'asc' | 'desc';
+    autoId?: 'asc' | 'desc';
+    autoV4?: 'asc' | 'desc';
+    autoV7?: 'asc' | 'desc';
+  };
+  _count?: { _all?: 'asc' | 'desc'; id?: 'asc' | 'desc'; name?: 'asc' | 'desc'; meta?: 'asc' | 'desc' };
+  _min?: { id?: 'asc' | 'desc'; name?: 'asc' | 'desc' };
+  _max?: { id?: 'asc' | 'desc'; name?: 'asc' | 'desc' };
+}
+
+export interface UuidAutoObjectGroupByArgs {
+  by: UuidAutoObjectGroupByKeys;
+  where?: UuidAutoObjectWhere;
+  _count?: true | UuidAutoObjectCountAggregate;
+  _min?: UuidAutoObjectMinMaxAggregate;
+  _max?: UuidAutoObjectMinMaxAggregate;
+  _group?: UuidAutoObjectGroupAggregate;
+  orderBy?: UuidAutoObjectGroupByOrderBy;
+  limit?: number;
+  offset?: number;
+}
+
+export interface UuidAutoObjectGroupByAggregates {
+  _count: { _all: number; id: number; name: number; meta: number };
+  _min: { id: NonNullable<UuidAutoObject['id']> | null; name: NonNullable<UuidAutoObject['name']> | null };
+  _max: { id: NonNullable<UuidAutoObject['id']> | null; name: NonNullable<UuidAutoObject['name']> | null };
+  _group: { id: GroupMember<UuidAutoObject['id']>[]; name: GroupMember<UuidAutoObject['name']>[] };
+}
+
+export type UuidAutoObjectGroupByResult<A extends UuidAutoObjectGroupByArgs> = GroupByRow<
+  UuidAutoObject,
+  A,
+  UuidAutoObjectGroupByAggregates
+>;
+
+export type UuidAutoObject$Relations = {};
+
+export type GetUuidAutoObjectPayload<S extends UuidAutoObjectSelect | undefined = undefined, I = undefined> = A.Compute<
+  S extends UuidAutoObjectSelect
+    ? {
+        [K in keyof S as S[K] extends false | undefined ? never : K]: K extends keyof UuidAutoObject
+          ? ResolveFieldSelect<UuidAutoObject[K], S[K]>
+          : never;
+      }
+    : UuidAutoObject,
+  'flat'
+>;
+
+export interface UuidAutoObjectModel {
+  findOne<
+    S extends UuidAutoObjectSelect | undefined = undefined,
+    C extends Record<string, SqlFragment> = Record<never, never>,
+  >(options?: {
+    where?: UuidAutoObjectWhere;
+    select?: SelectArg<S, UuidAutoObjectSelectFields>;
+    compute?: C & { [K in keyof C & (keyof UuidAutoObject | keyof UuidAutoObjectWhere)]?: never };
+    orderBy?: UuidAutoObjectOrderBy & NoInfer<{ [K in keyof C]?: 'asc' | 'desc' }>;
+    txn?: CerialTransaction;
+  }): CerialQueryPromise<
+    (GetUuidAutoObjectPayload<S> & { [K in keyof C]: C[K] extends SqlFragment<infer T> ? T : unknown }) | null
+  >;
+
+  findMany<
+    S extends UuidAutoObjectSelect | undefined = undefined,
+    C extends Record<string, SqlFragment> = Record<never, never>,
+  >(options?: {
+    where?: UuidAutoObjectWhere;
+    select?: SelectArg<S, UuidAutoObjectSelectFields>;
+    compute?: C & { [K in keyof C & (keyof UuidAutoObject | keyof UuidAutoObjectWhere)]?: never };
+    orderBy?: UuidAutoObjectOrderBy & NoInfer<{ [K in keyof C]?: 'asc' | 'desc' }>;
+    limit?: number;
+    offset?: number;
+    txn?: CerialTransaction;
+  }): CerialQueryPromise<
+    (GetUuidAutoObjectPayload<S> & { [K in keyof C]: C[K] extends SqlFragment<infer T> ? T : unknown })[]
+  >;
+
+  findUnique<
+    S extends UuidAutoObjectSelect | undefined = undefined,
+    C extends Record<string, SqlFragment> = Record<never, never>,
+  >(options: {
+    where: UuidAutoObjectFindUniqueWhere;
+    select?: SelectArg<S, UuidAutoObjectSelectFields>;
+    compute?: C & { [K in keyof C & (keyof UuidAutoObject | keyof UuidAutoObjectWhere)]?: never };
+    txn?: CerialTransaction;
+  }): CerialQueryPromise<
+    (GetUuidAutoObjectPayload<S> & { [K in keyof C]: C[K] extends SqlFragment<infer T> ? T : unknown }) | null
+  >;
+
+  create<S extends UuidAutoObjectSelect | undefined = undefined>(options: {
+    data: UuidAutoObjectCreateInput;
+    select?: SelectArg<S, UuidAutoObjectSelectFields>;
+    txn?: CerialTransaction;
+  }): CerialQueryPromise<GetUuidAutoObjectPayload<S>>;
+
+  updateMany<
+    S extends UuidAutoObjectSelect | undefined = undefined,
+    D extends UuidAutoObjectUpdateInput = UuidAutoObjectUpdateInput,
+  >(options: {
+    where: UuidAutoObjectWhere;
+    data: DataArg<D, UuidAutoObjectUpdateInput>;
+    unset?: SafeUnset<UuidAutoObjectUnset, D>;
+    select?: SelectArg<S, UuidAutoObjectSelectFields>;
+    txn?: CerialTransaction;
+  }): CerialQueryPromise<GetUuidAutoObjectPayload<S>[]>;
+
+  updateUnique<
+    S extends UuidAutoObjectSelect | undefined = undefined,
+    D extends UuidAutoObjectUpdateInput = UuidAutoObjectUpdateInput,
+    R extends UpdateUniqueReturn = undefined,
+  >(options: {
+    where: UuidAutoObjectFindUniqueWhere;
+    data: DataArg<D, UuidAutoObjectUpdateInput>;
+    unset?: SafeUnset<UuidAutoObjectUnset, D>;
+    select?: SelectArg<S, UuidAutoObjectSelectFields>;
+    /**
+     * Return option for the updated record
+     * - undefined/null/'after': returns updated record (supports select)
+     * - true: returns boolean (true if found and updated, false if not)
+     * - 'before': returns UuidAutoObject | null (pre-update state, select reads before the write)
+     */
+    return?: R;
+    txn?: CerialTransaction;
+  }): CerialQueryPromise<UpdateUniqueReturnType<GetUuidAutoObjectPayload<S>, R>>;
+
+  upsert<
+    S extends UuidAutoObjectSelect | undefined = undefined,
+    D extends UuidAutoObjectUpdateInput = UuidAutoObjectUpdateInput,
+    R extends UpsertReturn = undefined,
+  >(options: {
+    where: UuidAutoObjectFindUniqueWhere;
+    create: UuidAutoObjectCreateInput;
+    update?: DataArg<D, UuidAutoObjectUpdateInput>;
+    unset?: SafeUnset<UuidAutoObjectUnset, D>;
+    select?: SelectArg<S, UuidAutoObjectSelectFields>;
+    /**
+     * Return option for the upserted record
+     * - undefined/null/'after': returns upserted record (supports select)
+     * - true: returns boolean (true if record was created or updated)
+     * - 'before': returns previous state | null (null for new records)
+     */
+    return?: R;
+    txn?: CerialTransaction;
+  }): CerialQueryPromise<UpsertReturnType<GetUuidAutoObjectPayload<S>, R>>;
+
+  upsert<
+    S extends UuidAutoObjectSelect | undefined = undefined,
+    D extends UuidAutoObjectUpdateInput = UuidAutoObjectUpdateInput,
+    R extends UpsertReturn = undefined,
+  >(options: {
+    where: UuidAutoObjectWhere;
+    create: UuidAutoObjectCreateInput;
+    update?: DataArg<D, UuidAutoObjectUpdateInput>;
+    unset?: SafeUnset<UuidAutoObjectUnset, D>;
+    select?: SelectArg<S, UuidAutoObjectSelectFields>;
+    /**
+     * Return option for the upserted record
+     * - undefined/null/'after': returns upserted records
+     * - true: returns boolean (true if any records were affected)
+     * - 'before': returns previous states of matched records
+     */
+    return?: R;
+    txn?: CerialTransaction;
+  }): CerialQueryPromise<UpsertArrayReturnType<GetUuidAutoObjectPayload<S>, R>>;
+
+  deleteMany(options: { where: UuidAutoObjectWhere; txn?: CerialTransaction }): CerialQueryPromise<number>;
+
+  deleteUnique<R extends DeleteUniqueReturn = undefined>(options: {
+    where: UuidAutoObjectFindUniqueWhere;
+    /**
+     * Return option for the deleted record
+     * - undefined/null: returns boolean (always true - operation succeeded)
+     * - true: returns boolean (true if record existed, false if not)
+     * - 'before': returns UuidAutoObject | null (deleted data)
+     */
+    return?: R;
+    txn?: CerialTransaction;
+  }): CerialQueryPromise<DeleteUniqueReturnType<UuidAutoObject, R>>;
+
+  count(where?: UuidAutoObjectWhere, txn?: CerialTransaction): CerialQueryPromise<number>;
+
+  groupBy<const A extends UuidAutoObjectGroupByArgs>(
+    args: GroupByArg<A, UuidAutoObjectGroupByArgs>,
+    txn?: CerialTransaction,
+  ): CerialQueryPromise<UuidAutoObjectGroupByResult<A>[]>;
+
+  exists(where?: UuidAutoObjectWhere, txn?: CerialTransaction): CerialQueryPromise<boolean>;
+
+  $raw<R = unknown>(fragment: SqlFragment<R>, options?: { txn?: CerialTransaction }): CerialQueryPromise<R[]>;
+
+  $live(options?: { where?: UuidAutoObjectWhere }): Promise<import('cerial').CerialLiveHandle<UuidAutoObject>>;
+
+  getMetadata(): ModelMetadata;
+
+  getName(): string;
+
+  getTableName(): string;
+}
+
+// ===== models/uuidautotuple.ts =====
+/**
+ * Generated types for UuidAutoTuple
+ * Do not edit manually
+ */
+
+import type { Object as O, Any as A } from 'ts-toolbelt';
+import { CerialId } from 'cerial';
+import type { RecordIdInput } from 'cerial';
+import type { SqlFragment } from 'cerial';
+import type {
+  DeleteUniqueReturn,
+  DeleteUniqueReturnType,
+  UpdateUniqueReturn,
+  UpdateUniqueReturnType,
+  UpsertReturn,
+  UpsertReturnType,
+  UpsertArrayReturnType,
+  ResolveFieldSelect,
+  SafeUnset,
+  SelectArg,
+  DataArg,
+  IncludeArg,
+  GroupByArg,
+  GroupByRow,
+  GroupMember,
+} from '../index.js';
+import type { CerialQueryPromise } from '../index.js';
+import type { CerialTransaction, ModelMetadata } from 'cerial';
+import type { AtLeastOne } from '../index.js';
+import type {
+  UuidAutoInfo,
+  UuidAutoInfoInput,
+  UuidAutoInfoWhere,
+  UuidAutoInfoSelect,
+  UuidAutoInfoOrderBy,
+  UuidAutoInfoCreateInput,
+} from '../objects/uuidautoinfo.js';
+import type {
+  UuidAutoPair,
+  UuidAutoPairInput,
+  UuidAutoPairWhere,
+  UuidAutoPairUpdate,
+  UuidAutoPairSelect,
+  UuidAutoPairUnset,
+} from '../tuples/uuidautopair.js';
+export interface UuidAutoTuple {
+  id: CerialId<string>;
+  name: string;
+  pair: UuidAutoPair;
+}
+
+export interface UuidAutoTupleInput {
+  id?: string;
+  name: string;
+  pair: UuidAutoPairInput;
+}
+
+export interface UuidAutoTupleWhere {
+  id?:
+    | RecordIdInput<string>
+    | ({
+        eq?: RecordIdInput<string>;
+        neq?: RecordIdInput<string>;
+      } & {
+        contains?: string;
+        startsWith?: string;
+        endsWith?: string;
+      } & {
+        in?: RecordIdInput<string>[];
+        notIn?: RecordIdInput<string>[];
+      } & {});
+  name?:
+    | string
+    | ({
+        eq?: string;
+        neq?: string;
+      } & {
+        contains?: string;
+        startsWith?: string;
+        endsWith?: string;
+      } & {
+        in?: string[];
+        notIn?: string[];
+      } & {});
+  pair?: UuidAutoPairWhere;
+  $raw?: SqlFragment;
+  AND?: UuidAutoTupleWhere[];
+  OR?: UuidAutoTupleWhere[];
+  NOT?: UuidAutoTupleWhere;
+}
+
+export type UuidAutoTupleWhereInput = UuidAutoTupleWhere;
+
+export type UuidAutoTupleFindUniqueWhere = { id: RecordIdInput<string> } & Omit<UuidAutoTupleWhere, 'id'>;
+
+export type UuidAutoTupleCreate = O.Optional<UuidAutoTupleInput, 'id'>;
+
+export type UuidAutoTupleNestedCreate = O.Optional<UuidAutoTupleInput, 'id'>;
+
+export type UuidAutoTupleCreateInput = UuidAutoTupleCreate;
+
+export type UuidAutoTupleUpdate = Partial<O.Omit<UuidAutoTupleInput, 'id' | 'pair'>> & {
+  pair?: [string, UuidAutoInfoInput] | UuidAutoPairUpdate;
+};
+
+export type UuidAutoTupleUpdateInput = UuidAutoTupleUpdate;
+
+export type UuidAutoTupleUnset = {
+  pair?: UuidAutoPairUnset;
+};
+
+export interface UuidAutoTupleSelectFields {
+  id?: boolean;
+  name?: boolean;
+  pair?: boolean | UuidAutoPairSelect;
+}
+
+export type UuidAutoTupleSelect = AtLeastOne<UuidAutoTupleSelectFields>;
+
+export interface UuidAutoTupleOrderBy {
+  id?: 'asc' | 'desc';
+  name?: 'asc' | 'desc';
+}
+
+export interface UuidAutoTupleGroupByKeys {
+  id?: true;
+  name?: true;
+}
+
+export interface UuidAutoTupleCountAggregate {
+  _all?: true;
+  id?: true;
+  name?: true;
+  pair?: true;
+}
+
+export interface UuidAutoTupleMinMaxAggregate {
+  id?: true;
+  name?: true;
+}
+
+export interface UuidAutoTupleGroupAggregate {
+  id?: true;
+  name?: true;
+}
+
+export interface UuidAutoTupleGroupByOrderBy {
+  id?: 'asc' | 'desc';
+  name?: 'asc' | 'desc';
+  _count?: { _all?: 'asc' | 'desc'; id?: 'asc' | 'desc'; name?: 'asc' | 'desc'; pair?: 'asc' | 'desc' };
+  _min?: { id?: 'asc' | 'desc'; name?: 'asc' | 'desc' };
+  _max?: { id?: 'asc' | 'desc'; name?: 'asc' | 'desc' };
+}
+
+export interface UuidAutoTupleGroupByArgs {
+  by: UuidAutoTupleGroupByKeys;
+  where?: UuidAutoTupleWhere;
+  _count?: true | UuidAutoTupleCountAggregate;
+  _min?: UuidAutoTupleMinMaxAggregate;
+  _max?: UuidAutoTupleMinMaxAggregate;
+  _group?: UuidAutoTupleGroupAggregate;
+  orderBy?: UuidAutoTupleGroupByOrderBy;
+  limit?: number;
+  offset?: number;
+}
+
+export interface UuidAutoTupleGroupByAggregates {
+  _count: { _all: number; id: number; name: number; pair: number };
+  _min: { id: NonNullable<UuidAutoTuple['id']> | null; name: NonNullable<UuidAutoTuple['name']> | null };
+  _max: { id: NonNullable<UuidAutoTuple['id']> | null; name: NonNullable<UuidAutoTuple['name']> | null };
+  _group: { id: GroupMember<UuidAutoTuple['id']>[]; name: GroupMember<UuidAutoTuple['name']>[] };
+}
+
+export type UuidAutoTupleGroupByResult<A extends UuidAutoTupleGroupByArgs> = GroupByRow<
+  UuidAutoTuple,
+  A,
+  UuidAutoTupleGroupByAggregates
+>;
+
+export type UuidAutoTuple$Relations = {};
+
+export type GetUuidAutoTuplePayload<S extends UuidAutoTupleSelect | undefined = undefined, I = undefined> = A.Compute<
+  S extends UuidAutoTupleSelect
+    ? {
+        [K in keyof S as S[K] extends false | undefined ? never : K]: K extends keyof UuidAutoTuple
+          ? ResolveFieldSelect<UuidAutoTuple[K], S[K]>
+          : never;
+      }
+    : UuidAutoTuple,
+  'flat'
+>;
+
+export interface UuidAutoTupleModel {
+  findOne<
+    S extends UuidAutoTupleSelect | undefined = undefined,
+    C extends Record<string, SqlFragment> = Record<never, never>,
+  >(options?: {
+    where?: UuidAutoTupleWhere;
+    select?: SelectArg<S, UuidAutoTupleSelectFields>;
+    compute?: C & { [K in keyof C & (keyof UuidAutoTuple | keyof UuidAutoTupleWhere)]?: never };
+    orderBy?: UuidAutoTupleOrderBy & NoInfer<{ [K in keyof C]?: 'asc' | 'desc' }>;
+    txn?: CerialTransaction;
+  }): CerialQueryPromise<
+    (GetUuidAutoTuplePayload<S> & { [K in keyof C]: C[K] extends SqlFragment<infer T> ? T : unknown }) | null
+  >;
+
+  findMany<
+    S extends UuidAutoTupleSelect | undefined = undefined,
+    C extends Record<string, SqlFragment> = Record<never, never>,
+  >(options?: {
+    where?: UuidAutoTupleWhere;
+    select?: SelectArg<S, UuidAutoTupleSelectFields>;
+    compute?: C & { [K in keyof C & (keyof UuidAutoTuple | keyof UuidAutoTupleWhere)]?: never };
+    orderBy?: UuidAutoTupleOrderBy & NoInfer<{ [K in keyof C]?: 'asc' | 'desc' }>;
+    limit?: number;
+    offset?: number;
+    txn?: CerialTransaction;
+  }): CerialQueryPromise<
+    (GetUuidAutoTuplePayload<S> & { [K in keyof C]: C[K] extends SqlFragment<infer T> ? T : unknown })[]
+  >;
+
+  findUnique<
+    S extends UuidAutoTupleSelect | undefined = undefined,
+    C extends Record<string, SqlFragment> = Record<never, never>,
+  >(options: {
+    where: UuidAutoTupleFindUniqueWhere;
+    select?: SelectArg<S, UuidAutoTupleSelectFields>;
+    compute?: C & { [K in keyof C & (keyof UuidAutoTuple | keyof UuidAutoTupleWhere)]?: never };
+    txn?: CerialTransaction;
+  }): CerialQueryPromise<
+    (GetUuidAutoTuplePayload<S> & { [K in keyof C]: C[K] extends SqlFragment<infer T> ? T : unknown }) | null
+  >;
+
+  create<S extends UuidAutoTupleSelect | undefined = undefined>(options: {
+    data: UuidAutoTupleCreateInput;
+    select?: SelectArg<S, UuidAutoTupleSelectFields>;
+    txn?: CerialTransaction;
+  }): CerialQueryPromise<GetUuidAutoTuplePayload<S>>;
+
+  updateMany<
+    S extends UuidAutoTupleSelect | undefined = undefined,
+    D extends UuidAutoTupleUpdateInput = UuidAutoTupleUpdateInput,
+  >(options: {
+    where: UuidAutoTupleWhere;
+    data: DataArg<D, UuidAutoTupleUpdateInput>;
+    unset?: SafeUnset<UuidAutoTupleUnset, D>;
+    select?: SelectArg<S, UuidAutoTupleSelectFields>;
+    txn?: CerialTransaction;
+  }): CerialQueryPromise<GetUuidAutoTuplePayload<S>[]>;
+
+  updateUnique<
+    S extends UuidAutoTupleSelect | undefined = undefined,
+    D extends UuidAutoTupleUpdateInput = UuidAutoTupleUpdateInput,
+    R extends UpdateUniqueReturn = undefined,
+  >(options: {
+    where: UuidAutoTupleFindUniqueWhere;
+    data: DataArg<D, UuidAutoTupleUpdateInput>;
+    unset?: SafeUnset<UuidAutoTupleUnset, D>;
+    select?: SelectArg<S, UuidAutoTupleSelectFields>;
+    /**
+     * Return option for the updated record
+     * - undefined/null/'after': returns updated record (supports select)
+     * - true: returns boolean (true if found and updated, false if not)
+     * - 'before': returns UuidAutoTuple | null (pre-update state, select reads before the write)
+     */
+    return?: R;
+    txn?: CerialTransaction;
+  }): CerialQueryPromise<UpdateUniqueReturnType<GetUuidAutoTuplePayload<S>, R>>;
+
+  upsert<
+    S extends UuidAutoTupleSelect | undefined = undefined,
+    D extends UuidAutoTupleUpdateInput = UuidAutoTupleUpdateInput,
+    R extends UpsertReturn = undefined,
+  >(options: {
+    where: UuidAutoTupleFindUniqueWhere;
+    create: UuidAutoTupleCreateInput;
+    update?: DataArg<D, UuidAutoTupleUpdateInput>;
+    unset?: SafeUnset<UuidAutoTupleUnset, D>;
+    select?: SelectArg<S, UuidAutoTupleSelectFields>;
+    /**
+     * Return option for the upserted record
+     * - undefined/null/'after': returns upserted record (supports select)
+     * - true: returns boolean (true if record was created or updated)
+     * - 'before': returns previous state | null (null for new records)
+     */
+    return?: R;
+    txn?: CerialTransaction;
+  }): CerialQueryPromise<UpsertReturnType<GetUuidAutoTuplePayload<S>, R>>;
+
+  upsert<
+    S extends UuidAutoTupleSelect | undefined = undefined,
+    D extends UuidAutoTupleUpdateInput = UuidAutoTupleUpdateInput,
+    R extends UpsertReturn = undefined,
+  >(options: {
+    where: UuidAutoTupleWhere;
+    create: UuidAutoTupleCreateInput;
+    update?: DataArg<D, UuidAutoTupleUpdateInput>;
+    unset?: SafeUnset<UuidAutoTupleUnset, D>;
+    select?: SelectArg<S, UuidAutoTupleSelectFields>;
+    /**
+     * Return option for the upserted record
+     * - undefined/null/'after': returns upserted records
+     * - true: returns boolean (true if any records were affected)
+     * - 'before': returns previous states of matched records
+     */
+    return?: R;
+    txn?: CerialTransaction;
+  }): CerialQueryPromise<UpsertArrayReturnType<GetUuidAutoTuplePayload<S>, R>>;
+
+  deleteMany(options: { where: UuidAutoTupleWhere; txn?: CerialTransaction }): CerialQueryPromise<number>;
+
+  deleteUnique<R extends DeleteUniqueReturn = undefined>(options: {
+    where: UuidAutoTupleFindUniqueWhere;
+    /**
+     * Return option for the deleted record
+     * - undefined/null: returns boolean (always true - operation succeeded)
+     * - true: returns boolean (true if record existed, false if not)
+     * - 'before': returns UuidAutoTuple | null (deleted data)
+     */
+    return?: R;
+    txn?: CerialTransaction;
+  }): CerialQueryPromise<DeleteUniqueReturnType<UuidAutoTuple, R>>;
+
+  count(where?: UuidAutoTupleWhere, txn?: CerialTransaction): CerialQueryPromise<number>;
+
+  groupBy<const A extends UuidAutoTupleGroupByArgs>(
+    args: GroupByArg<A, UuidAutoTupleGroupByArgs>,
+    txn?: CerialTransaction,
+  ): CerialQueryPromise<UuidAutoTupleGroupByResult<A>[]>;
+
+  exists(where?: UuidAutoTupleWhere, txn?: CerialTransaction): CerialQueryPromise<boolean>;
+
+  $raw<R = unknown>(fragment: SqlFragment<R>, options?: { txn?: CerialTransaction }): CerialQueryPromise<R[]>;
+
+  $live(options?: { where?: UuidAutoTupleWhere }): Promise<import('cerial').CerialLiveHandle<UuidAutoTuple>>;
+
+  getMetadata(): ModelMetadata;
+
+  getName(): string;
+
+  getTableName(): string;
+}
+
 // ===== models/uuidbasic.ts =====
 /**
  * Generated types for UuidBasic
@@ -1668,6 +2363,137 @@ export interface UuidWithTupleModel {
   getTableName(): string;
 }
 
+// ===== objects/uuidautoinfo.ts =====
+/**
+ * Generated types for UuidAutoInfo
+ * Do not edit manually
+ */
+
+import { CerialUuid } from 'cerial';
+import type { CerialUuidInput } from 'cerial';
+import type { AtLeastOne } from '../index.js';
+export interface UuidAutoInfo {
+  label: string;
+  plainId: CerialUuid;
+  autoId?: CerialUuid;
+  autoV4?: CerialUuid;
+  autoV7?: CerialUuid;
+}
+
+export interface UuidAutoInfoInput {
+  label: string;
+  plainId: CerialUuidInput;
+  autoId?: CerialUuidInput;
+  autoV4?: CerialUuidInput;
+  autoV7?: CerialUuidInput;
+}
+
+export interface UuidAutoInfoCreateInput {
+  label: string;
+  plainId: CerialUuidInput;
+  autoId?: CerialUuidInput;
+  autoV4?: CerialUuidInput;
+  autoV7?: CerialUuidInput;
+}
+
+export interface UuidAutoInfoWhere {
+  label?:
+    | string
+    | ({
+        eq?: string;
+        neq?: string;
+      } & {
+        contains?: string;
+        startsWith?: string;
+        endsWith?: string;
+      } & {
+        in?: string[];
+        notIn?: string[];
+      } & {});
+  plainId?:
+    | CerialUuidInput
+    | ({
+        eq?: CerialUuidInput;
+        neq?: CerialUuidInput;
+        gt?: CerialUuidInput;
+        gte?: CerialUuidInput;
+        lt?: CerialUuidInput;
+        lte?: CerialUuidInput;
+      } & {
+        in?: CerialUuidInput[];
+        notIn?: CerialUuidInput[];
+      } & {});
+  autoId?:
+    | CerialUuidInput
+    | ({
+        eq?: CerialUuidInput;
+        neq?: CerialUuidInput;
+        gt?: CerialUuidInput;
+        gte?: CerialUuidInput;
+        lt?: CerialUuidInput;
+        lte?: CerialUuidInput;
+      } & {
+        in?: CerialUuidInput[];
+        notIn?: CerialUuidInput[];
+      } & {
+        not?: string;
+        isNone?: boolean;
+      });
+  autoV4?:
+    | CerialUuidInput
+    | ({
+        eq?: CerialUuidInput;
+        neq?: CerialUuidInput;
+        gt?: CerialUuidInput;
+        gte?: CerialUuidInput;
+        lt?: CerialUuidInput;
+        lte?: CerialUuidInput;
+      } & {
+        in?: CerialUuidInput[];
+        notIn?: CerialUuidInput[];
+      } & {
+        not?: string;
+        isNone?: boolean;
+      });
+  autoV7?:
+    | CerialUuidInput
+    | ({
+        eq?: CerialUuidInput;
+        neq?: CerialUuidInput;
+        gt?: CerialUuidInput;
+        gte?: CerialUuidInput;
+        lt?: CerialUuidInput;
+        lte?: CerialUuidInput;
+      } & {
+        in?: CerialUuidInput[];
+        notIn?: CerialUuidInput[];
+      } & {
+        not?: string;
+        isNone?: boolean;
+      });
+  AND?: UuidAutoInfoWhere[];
+  OR?: UuidAutoInfoWhere[];
+  NOT?: UuidAutoInfoWhere;
+}
+
+export interface UuidAutoInfoSelectFields {
+  label?: boolean;
+  plainId?: boolean;
+  autoId?: boolean;
+  autoV4?: boolean;
+  autoV7?: boolean;
+}
+
+export type UuidAutoInfoSelect = AtLeastOne<UuidAutoInfoSelectFields>;
+
+export interface UuidAutoInfoOrderBy {
+  label?: 'asc' | 'desc';
+  plainId?: 'asc' | 'desc';
+  autoId?: 'asc' | 'desc';
+  autoV4?: 'asc' | 'desc';
+  autoV7?: 'asc' | 'desc';
+}
+
 // ===== objects/uuidinfo.ts =====
 /**
  * Generated types for UuidInfo
@@ -1777,6 +2603,78 @@ export interface UuidInfoOrderBy {
   optionalId?: 'asc' | 'desc';
   autoGenId?: 'asc' | 'desc';
 }
+
+// ===== tuples/uuidautopair.ts =====
+/**
+ * Generated types for UuidAutoPair
+ * Do not edit manually
+ */
+
+import type {
+  UuidAutoInfo,
+  UuidAutoInfoInput,
+  UuidAutoInfoWhere,
+  UuidAutoInfoSelect,
+  UuidAutoInfoOrderBy,
+  UuidAutoInfoCreateInput,
+} from '../objects/uuidautoinfo.js';
+export type UuidAutoPair = [string, UuidAutoInfo];
+
+export type UuidAutoPairInput =
+  | [string, UuidAutoInfoInput]
+  | {
+      0?: string;
+      label?: string;
+      1?: UuidAutoInfoInput;
+    };
+
+export interface UuidAutoPairWhere {
+  0?:
+    | string
+    | ({
+        eq?: string;
+        neq?: string;
+      } & {
+        contains?: string;
+        startsWith?: string;
+        endsWith?: string;
+      } & {
+        in?: string[];
+        notIn?: string[];
+      } & {});
+  label?:
+    | string
+    | ({
+        eq?: string;
+        neq?: string;
+      } & {
+        contains?: string;
+        startsWith?: string;
+        endsWith?: string;
+      } & {
+        in?: string[];
+        notIn?: string[];
+      } & {});
+  1?: UuidAutoInfoWhere;
+}
+
+export type UuidAutoPairUpdate = {
+  0?: string;
+  label?: string;
+  1?: Partial<UuidAutoInfoInput> | { set: UuidAutoInfoInput };
+};
+
+export type UuidAutoPairSelect = {
+  1?: boolean | UuidAutoInfoSelect;
+};
+
+export type UuidAutoPairUnset = {
+  1?: {
+    autoId?: true;
+    autoV4?: true;
+    autoV7?: true;
+  };
+};
 
 // ===== tuples/uuidpair.ts =====
 /**

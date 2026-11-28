@@ -317,6 +317,104 @@
         "file": "<input>",
         "kind": "dsl"
       }
+    },
+    {
+      "directives": [],
+      "fields": [
+        {
+          "decorators": [
+            {
+              "origin": {
+                "file": "<input>",
+                "kind": "dsl"
+              },
+              "type": "id"
+            }
+          ],
+          "isOptional": false,
+          "name": "id",
+          "origin": {
+            "file": "<input>",
+            "kind": "dsl"
+          },
+          "type": "record"
+        },
+        {
+          "decorators": [],
+          "isOptional": false,
+          "name": "name",
+          "origin": {
+            "file": "<input>",
+            "kind": "dsl"
+          },
+          "type": "string"
+        },
+        {
+          "decorators": [],
+          "isOptional": false,
+          "name": "meta",
+          "objectName": "UuidAutoInfo",
+          "origin": {
+            "file": "<input>",
+            "kind": "dsl"
+          },
+          "type": "object"
+        }
+      ],
+      "name": "UuidAutoObject",
+      "origin": {
+        "file": "<input>",
+        "kind": "dsl"
+      }
+    },
+    {
+      "directives": [],
+      "fields": [
+        {
+          "decorators": [
+            {
+              "origin": {
+                "file": "<input>",
+                "kind": "dsl"
+              },
+              "type": "id"
+            }
+          ],
+          "isOptional": false,
+          "name": "id",
+          "origin": {
+            "file": "<input>",
+            "kind": "dsl"
+          },
+          "type": "record"
+        },
+        {
+          "decorators": [],
+          "isOptional": false,
+          "name": "name",
+          "origin": {
+            "file": "<input>",
+            "kind": "dsl"
+          },
+          "type": "string"
+        },
+        {
+          "decorators": [],
+          "isOptional": false,
+          "name": "pair",
+          "origin": {
+            "file": "<input>",
+            "kind": "dsl"
+          },
+          "tupleName": "UuidAutoPair",
+          "type": "tuple"
+        }
+      ],
+      "name": "UuidAutoTuple",
+      "origin": {
+        "file": "<input>",
+        "kind": "dsl"
+      }
     }
   ],
   "objects": [
@@ -376,6 +474,89 @@
         "file": "<input>",
         "kind": "dsl"
       }
+    },
+    {
+      "fields": [
+        {
+          "decorators": [],
+          "isOptional": false,
+          "name": "label",
+          "origin": {
+            "file": "<input>",
+            "kind": "dsl"
+          },
+          "type": "string"
+        },
+        {
+          "decorators": [],
+          "isOptional": false,
+          "name": "plainId",
+          "origin": {
+            "file": "<input>",
+            "kind": "dsl"
+          },
+          "type": "uuid"
+        },
+        {
+          "decorators": [
+            {
+              "origin": {
+                "file": "<input>",
+                "kind": "dsl"
+              },
+              "type": "uuid"
+            }
+          ],
+          "isOptional": false,
+          "name": "autoId",
+          "origin": {
+            "file": "<input>",
+            "kind": "dsl"
+          },
+          "type": "uuid"
+        },
+        {
+          "decorators": [
+            {
+              "origin": {
+                "file": "<input>",
+                "kind": "dsl"
+              },
+              "type": "uuid4"
+            }
+          ],
+          "isOptional": false,
+          "name": "autoV4",
+          "origin": {
+            "file": "<input>",
+            "kind": "dsl"
+          },
+          "type": "uuid"
+        },
+        {
+          "decorators": [
+            {
+              "origin": {
+                "file": "<input>",
+                "kind": "dsl"
+              },
+              "type": "uuid7"
+            }
+          ],
+          "isOptional": false,
+          "name": "autoV7",
+          "origin": {
+            "file": "<input>",
+            "kind": "dsl"
+          },
+          "type": "uuid"
+        }
+      ],
+      "name": "UuidAutoInfo",
+      "origin": {
+        "file": "<input>",
+        "kind": "dsl"
+      }
     }
   ],
   "tuples": [
@@ -399,6 +580,33 @@
         }
       ],
       "name": "UuidPair",
+      "origin": {
+        "file": "<input>",
+        "kind": "dsl"
+      }
+    },
+    {
+      "elements": [
+        {
+          "isOptional": false,
+          "name": "label",
+          "origin": {
+            "file": "<input>",
+            "kind": "dsl"
+          },
+          "type": "string"
+        },
+        {
+          "isOptional": false,
+          "objectName": "UuidAutoInfo",
+          "origin": {
+            "file": "<input>",
+            "kind": "dsl"
+          },
+          "type": "object"
+        }
+      ],
+      "name": "UuidAutoPair",
       "origin": {
         "file": "<input>",
         "kind": "dsl"

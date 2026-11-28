@@ -242,7 +242,7 @@ export const tables = {
   nestedMembership: ['nm_object_doc', 'nm_tuple_doc'],
 
   // ── Data Types ──
-  uuid: ['uuid_basic', 'uuid_decorated', 'uuid_with_object', 'uuid_with_tuple'],
+  uuid: ['uuid_basic', 'uuid_decorated', 'uuid_with_object', 'uuid_with_tuple', 'uuid_auto_object', 'uuid_auto_tuple'],
   number: ['number_basic', 'number_decorated', 'number_with_object', 'number_with_tuple'],
   sizedNumbers: [
     'sz_int8',

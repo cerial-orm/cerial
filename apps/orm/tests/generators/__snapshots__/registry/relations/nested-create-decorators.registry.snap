@@ -70,7 +70,8 @@
           "isRequired": false,
           "isUnique": false,
           "name": "token",
-          "type": "uuid"
+          "type": "uuid",
+          "uuidDecorator": "uuid"
         },
         {
           "isId": false,
@@ -78,7 +79,8 @@
           "isRequired": false,
           "isUnique": false,
           "name": "tokenV7",
-          "type": "uuid"
+          "type": "uuid",
+          "uuidDecorator": "uuid7"
         },
         {
           "isId": false,

@@ -1003,6 +1003,30 @@ export const manifest = deepFreeze({
       indexes: [],
     },
     {
+      name: 'uuid_auto_object',
+      fields: [
+        { path: ['name'], kind: 'string' },
+        { path: ['meta'], kind: 'object' },
+        { path: ['meta', 'label'], kind: 'string' },
+        { path: ['meta', 'plainId'], kind: 'uuid' },
+        { path: ['meta', 'autoId'], kind: 'none | uuid', default: 'rand::uuid()' },
+        { path: ['meta', 'autoV4'], kind: 'none | uuid', default: 'rand::uuid::v4()' },
+        { path: ['meta', 'autoV7'], kind: 'none | uuid', default: 'rand::uuid::v7()' },
+      ],
+      indexes: [],
+    },
+    {
+      name: 'uuid_auto_tuple',
+      fields: [
+        { path: ['name'], kind: 'string' },
+        {
+          path: ['pair'],
+          kind: '[string, { autoId: none | uuid, autoV4: none | uuid, autoV7: none | uuid, label: string, plainId: uuid }]',
+        },
+      ],
+      indexes: [],
+    },
+    {
       name: 'array_decorator_test',
       fields: [
         { path: ['uniqueTags'], kind: 'array<string>', value: 'IF $value THEN $value.distinct() ELSE [] END' },

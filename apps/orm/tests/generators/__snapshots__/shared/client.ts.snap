@@ -146,6 +146,8 @@ import type {
   UuidDecorated,
   UuidWithObject,
   UuidWithTuple,
+  UuidAutoObject,
+  UuidAutoTuple,
   ArrayDecoratorTest,
   ScalarArrays,
   Warehouse,
@@ -402,6 +404,8 @@ import type {
   UuidDecoratedModel,
   UuidWithObjectModel,
   UuidWithTupleModel,
+  UuidAutoObjectModel,
+  UuidAutoTupleModel,
   ArrayDecoratorTestModel,
   ScalarArraysModel,
   WarehouseModel,
@@ -666,6 +670,8 @@ export interface TypedDb {
   UuidDecorated: UuidDecoratedModel;
   UuidWithObject: UuidWithObjectModel;
   UuidWithTuple: UuidWithTupleModel;
+  UuidAutoObject: UuidAutoObjectModel;
+  UuidAutoTuple: UuidAutoTupleModel;
   ArrayDecoratorTest: ArrayDecoratorTestModel;
   ScalarArrays: ScalarArraysModel;
   Warehouse: WarehouseModel;
@@ -1321,6 +1327,14 @@ export class CerialClient {
 
   get UuidWithTuple(): UuidWithTupleModel {
     return this._ensureDb().UuidWithTuple;
+  }
+
+  get UuidAutoObject(): UuidAutoObjectModel {
+    return this._ensureDb().UuidAutoObject;
+  }
+
+  get UuidAutoTuple(): UuidAutoTupleModel {
+    return this._ensureDb().UuidAutoTuple;
   }
 
   get ArrayDecoratorTest(): ArrayDecoratorTestModel {

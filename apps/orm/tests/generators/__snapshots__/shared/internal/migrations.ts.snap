@@ -99,6 +99,8 @@ export type ModelName =
   | 'UuidDecorated'
   | 'UuidWithObject'
   | 'UuidWithTuple'
+  | 'UuidAutoObject'
+  | 'UuidAutoTuple'
   | 'ArrayDecoratorTest'
   | 'ScalarArrays'
   | 'Warehouse'
@@ -358,6 +360,8 @@ export const modelNames = [
   'UuidDecorated',
   'UuidWithObject',
   'UuidWithTuple',
+  'UuidAutoObject',
+  'UuidAutoTuple',
   'ArrayDecoratorTest',
   'ScalarArrays',
   'Warehouse',
@@ -628,6 +632,8 @@ export const modelFingerprints: Record<ModelName, string> = {
   UuidDecorated: '0e93936c62cfaad85a94512187f51f445665fa30b01908bb16a1b0776aceca54',
   UuidWithObject: 'd1f594e108bd70cb9853ffee8755b8c61897ae652e327490ce7277ed61ab84a4',
   UuidWithTuple: '95b27a59713e4d7021f5148505c149a0310797a9545fc4d68642e0c186c12138',
+  UuidAutoObject: '1223685a5390f7accfbfecb0fb88bc9c0a1675eb8216399a16fa0baebeedc83e',
+  UuidAutoTuple: '22bf7a3719ace73e11a7408536600f49772a5ac3327ca208e97bd75d5ae34a25',
   ArrayDecoratorTest: 'd59f42f27fb3a7fb10cb258f3925c576b5504dabe827a6309b82cf2c79230ad0',
   ScalarArrays: 'f93ec0d7d923452b43c60427803f5281b18dc79542d8bbdc947e3aab2f07f0d0',
   Warehouse: 'b3927d06fdac569f07ec48c76574568275b387b7595076be82e6bcff88c3dfa2',
@@ -800,7 +806,7 @@ export const modelFingerprints: Record<ModelName, string> = {
 };
 
 /** Fingerprint of the whole schema, written to the state when every model is applied together */
-export const wholeSchemaFingerprint = '2b0e0199b573c232044c40ebce1e08c0a550d03afbd37d12fafa209abd811302';
+export const wholeSchemaFingerprint = 'f3ab5b698861b96b1323be9c3c9f24116385e3105e9bab51131bc9fb2748a5d3';
 
 /** Get migration query string for a specific model */
 export function getModelMigrationQuery(modelName: ModelName): string {
