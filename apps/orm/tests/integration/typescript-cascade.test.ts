@@ -54,7 +54,7 @@ describe('cerial generate with a TypeScript schema and the filter cascade', () =
     const text = await generated(join(dir, 'out'));
     expect(text).toContain('Audit');
     expect(text).toContain('Draft');
-  }, 60_000);
+  });
 
   it('leaves out an imported module its config excludes, though the entry lists it', async () => {
     const dir = await project(
@@ -67,7 +67,7 @@ describe('cerial generate with a TypeScript schema and the filter cascade', () =
     const text = await generated(join(dir, 'out'));
     expect(text).toContain('Audit');
     expect(text).not.toContain('Draft');
-  }, 60_000);
+  });
 
   it('leaves it out for a root .cerialignore too', async () => {
     const dir = await tempProject({
@@ -82,7 +82,7 @@ describe('cerial generate with a TypeScript schema and the filter cascade', () =
 
     expect(code, output).toBe(0);
     expect(await generated(join(dir, 'out'))).not.toContain('Draft');
-  }, 60_000);
+  });
 
   it('applies .cerialignore under -s', async () => {
     const dir = await tempProject({
@@ -97,7 +97,7 @@ describe('cerial generate with a TypeScript schema and the filter cascade', () =
     const text = await generated(join(dir, 'out'));
     expect(text).toContain('Audit');
     expect(text).not.toContain('Draft');
-  }, 60_000);
+  });
 
   it('names the entry when the config excludes it', async () => {
     const dir = await project(
@@ -109,7 +109,7 @@ describe('cerial generate with a TypeScript schema and the filter cascade', () =
     expect(code).not.toBe(0);
     expect(output).toContain('src/schema.ts');
     expect(output).toContain('excluded');
-  }, 60_000);
+  });
 
   it('matches a module outside the entry folder by the pattern written from the config directory', async () => {
     const dir = await tempProject({
@@ -126,5 +126,5 @@ describe('cerial generate with a TypeScript schema and the filter cascade', () =
     const text = await generated(join(dir, 'out'));
     expect(text).toContain('Audit');
     expect(text).not.toContain('Shared');
-  }, 60_000);
+  });
 });

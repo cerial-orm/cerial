@@ -58,7 +58,7 @@ let clients: Array<Record<string, string>>;
 
 beforeAll(async () => {
   clients = await Promise.all(FORMS.map(([, fixture]) => generateClient(fixture)));
-}, 120_000);
+});
 
 describe('the three authoring forms', () => {
   it('generate a substantial client', () => {

@@ -71,7 +71,7 @@ describe('TypeScript-only entry', () => {
     const tsc = Bun.spawn(['bunx', 'tsc', '--noEmit', '-p', dir], { stdout: 'pipe', stderr: 'pipe' });
     const out = await new Response(tsc.stdout).text();
     expect(await tsc.exited, out).toBe(0);
-  }, 120_000);
+  }, 25_000);
 
   it('reports an entry whose modules export no declaration instead of generating an empty client', async () => {
     const { result, dir } = await generateFrom('empty');

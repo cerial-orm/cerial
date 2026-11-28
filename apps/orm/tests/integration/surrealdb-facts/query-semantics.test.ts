@@ -425,7 +425,7 @@ describe('read order with no ORDER BY', () => {
        FOR $i IN 0..${ROWS} { CREATE type::record('big', 100000 - $i) SET n = $i, g = $i % 7; };`,
     );
     expect(results[0]!.status).toBe('OK');
-  }, 60_000);
+  });
 
   test('rows come back in record-id key order, not insertion order, across many rows', async () => {
     const ns = N(await ok('SELECT n FROM big;'));

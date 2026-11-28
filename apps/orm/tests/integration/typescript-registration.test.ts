@@ -74,7 +74,7 @@ describe('a feature-folder project', () => {
     const text = await generated(join(dir, 'out'));
     expect(text).toContain('User');
     expect(text).toContain('A');
-  }, 60_000);
+  });
 
   it('generates through the CLI from a cerial.config.ts naming the entry', async () => {
     const dir = await tempProject({
@@ -90,7 +90,7 @@ describe('a feature-folder project', () => {
     const text = await generated(join(dir, 'out'));
     expect(text).toContain('User');
     expect(text).toContain('Post');
-  }, 60_000);
+  });
 
   it('registers modules reached through a re-export barrel and a tsconfig paths alias', async () => {
     const dir = await tempProject({
@@ -105,7 +105,7 @@ describe('a feature-folder project', () => {
 
     expect(code, output).toBe(0);
     expect(await generated(join(dir, 'out'))).toContain('User');
-  }, 60_000);
+  });
 
   it('adds the entry to a path of *.schema.ts files rather than replacing it', async () => {
     const dir = await tempProject({
@@ -122,7 +122,7 @@ describe('a feature-folder project', () => {
     const text = await generated(join(dir, 'out'));
     expect(text).toContain('Audit');
     expect(text).toContain('User');
-  }, 60_000);
+  });
 });
 
 describe('a project with no config', () => {
@@ -147,7 +147,7 @@ describe('a project with no config', () => {
     const text = await generated(join(dir, 'client'));
     expect(text).toContain('User');
     expect(text).not.toContain('Ghost');
-  }, 60_000);
+  });
 
   it('does not register what a plain *.schema.ts imports', async () => {
     const dir = await tempProject({
@@ -161,7 +161,7 @@ describe('a project with no config', () => {
     const text = await generated(join(dir, 'client'));
     expect(text).toContain('User');
     expect(text).not.toContain('Helper');
-  }, 60_000);
+  });
 });
 
 describe('refusals through the CLI', () => {
@@ -177,7 +177,7 @@ describe('refusals through the CLI', () => {
 
   it('an entry module that is missing, naming the file', async () => {
     expect(await refused({ 'cerial.config.ts': config('./src/missing.ts') })).toContain('missing.ts');
-  }, 60_000);
+  });
 
   it('an entry that exports no defineSchema, naming the file', async () => {
     const output = await refused({
@@ -187,14 +187,14 @@ describe('refusals through the CLI', () => {
 
     expect(output).toContain('src/schema.ts');
     expect(output).toContain('defineSchema');
-  }, 60_000);
+  });
 
   it('neither path nor entry, naming the schema and fields', async () => {
     const output = await refused({ 'cerial.config.ts': "export default { schemas: { app: { output: './out' } } };\n" });
 
     expect(output).toContain('schemas.app');
     expect(output).toContain("'entry'");
-  }, 60_000);
+  });
 
   it('a listed model that is not an exported binding, naming it', async () => {
     const output = await refused({
@@ -203,7 +203,7 @@ describe('refusals through the CLI', () => {
     });
 
     expect(output).toContain('Inline');
-  }, 60_000);
+  });
 
   it('a list item that is not a model, naming the position', async () => {
     const output = await refused({
@@ -212,7 +212,7 @@ describe('refusals through the CLI', () => {
     });
 
     expect(output).toContain('models[0]');
-  }, 60_000);
+  });
 });
 
 describe('regenerating an entry in a child process, as the watcher does', () => {
@@ -245,7 +245,7 @@ describe('regenerating an entry in a child process, as the watcher does', () => 
       process.chdir(cwd);
     }
     expect(await generated(out)).toContain(toClientClassName('app'));
-  }, 60_000);
+  });
 
   it('reports the child failing on a bad entry instead of throwing', async () => {
     const dir = await tempProject({
@@ -272,5 +272,5 @@ describe('regenerating an entry in a child process, as the watcher does', () => 
     } finally {
       process.chdir(cwd);
     }
-  }, 60_000);
+  });
 });

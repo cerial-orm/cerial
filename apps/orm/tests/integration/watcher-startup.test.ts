@@ -80,7 +80,7 @@ describe('the ready line of a watcher', () => {
       for (const child of churn) child.kill();
       await Promise.all(churn.map((child) => child.exited));
     }
-  }, 60_000);
+  }, 15_000);
 
   it('proving the watch live reaches no callback and leaves nothing behind', async () => {
     const schemaPath = await makeSchema();

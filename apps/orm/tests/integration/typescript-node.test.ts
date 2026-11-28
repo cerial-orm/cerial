@@ -117,7 +117,7 @@ export const Post = model('Post', { id: f.record().id(), title: f.string(), auth
     const text = await generatedText(p.out);
     expect(text).toContain('Post');
     expect(text).toContain('author');
-  }, 60_000);
+  }, 10_000);
 
   it('loads modules that import with an explicit .ts extension', async () => {
     const p = await project({
@@ -131,7 +131,7 @@ export const Post = model('Post', { id: f.record().id(), author: f.relation(() =
     const { code, output } = await generate(binary, p.dir);
 
     expect(code, output).toBe(0);
-  }, 60_000);
+  }, 10_000);
 
   it('loads a module that declares a TypeScript enum beside its model', async () => {
     const p = await project({
@@ -141,7 +141,7 @@ export const Post = model('Post', { id: f.record().id(), author: f.relation(() =
     const { code, output } = await generate(binary, p.dir);
 
     expect(code, output).toBe(0);
-  }, 60_000);
+  }, 10_000);
 
   it('loads a cerial.config.ts that imports a sibling module without an extension', async () => {
     const p = await project({
@@ -153,7 +153,7 @@ export const Post = model('Post', { id: f.record().id(), author: f.relation(() =
 
     expect(code, output).toBe(0);
     expect(await generatedText(p.out)).toContain('User');
-  }, 60_000);
+  }, 10_000);
 
   it('names the module when it throws on import, not a bare loader error', async () => {
     const p = await project({
@@ -166,7 +166,7 @@ export const Post = model('Post', { id: f.record().id(), author: f.relation(() =
     expect(output).toContain('broken.schema.ts');
     expect(output).toContain('boom from the module');
     expect(output).not.toContain('Unknown file extension');
-  }, 60_000);
+  }, 10_000);
 });
 
 /**
@@ -210,7 +210,7 @@ export const Post = model('Post', { id: f.record().id(), author: f.relation(() =
     expect(text).toContain('User');
     expect(text).toContain('author');
     expect(text).not.toContain('Ghost');
-  }, 60_000);
+  }, 10_000);
 
   it('registers a plainly named module from cerial.schema.ts with no config', async () => {
     const p = await slimProject({
@@ -222,7 +222,7 @@ export const Post = model('Post', { id: f.record().id(), author: f.relation(() =
 
     expect(code, output).toBe(0);
     expect(await generatedText(join(p.dir, 'client'))).toContain('Post');
-  }, 60_000);
+  }, 10_000);
 
   it('does not register what a plain *.schema.ts imports', async () => {
     const p = await slimProject({
@@ -233,7 +233,7 @@ export const Post = model('Post', { id: f.record().id(), author: f.relation(() =
 
     expect(code, output).toBe(0);
     expect(await generatedText(join(p.dir, 'client'))).not.toContain('Helper');
-  }, 60_000);
+  }, 10_000);
 
   it('unions schemas[].files with the entry, a file reached both ways counting once', async () => {
     const p = await project({
@@ -251,7 +251,7 @@ export const Post = model('Post', { id: f.record().id(), author: f.relation(() =
     const text = await generatedText(p.out);
     for (const name of ['User', 'Post', 'Extra']) expect(text).toContain(name);
     expect(text).not.toContain('Handled');
-  }, 60_000);
+  }, 10_000);
 
   it('refuses a listed model that is not an exported binding, naming it', async () => {
     const p = await project({
@@ -263,7 +263,7 @@ export const Post = model('Post', { id: f.record().id(), author: f.relation(() =
 
     expect(code).not.toBe(0);
     expect(output).toContain('Inline');
-  }, 60_000);
+  }, 10_000);
 });
 
 describe('below the supported Node range', () => {
@@ -291,6 +291,6 @@ describe('below the supported Node range', () => {
       expect(output).toContain('Upgrade to Node 22 LTS');
       expect(output).not.toContain('Unknown file extension');
     },
-    60_000,
+    10_000,
   );
 });

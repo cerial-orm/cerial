@@ -282,5 +282,5 @@ describe('DEFINE INDEX OVERWRITE rebuild over 60000 rows', () => {
 
     const info = (await ok(db, 'INFO FOR TABLE t;')) as { indexes: Record<string, string> };
     expect(Object.keys(info.indexes)).toEqual(['ia']);
-  }, 60000);
+  }, 15_000);
 });

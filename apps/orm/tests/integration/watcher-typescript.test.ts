@@ -366,7 +366,7 @@ export const User = model('User', {
 
     await stop(done);
     expect(errorSpy).not.toHaveBeenCalled();
-  }, 60_000);
+  }, 25_000);
 
   it('regenerates when a plain .ts file a module imports changes', async () => {
     const { schemaPath, outputDir } = await makeProject({
@@ -390,7 +390,7 @@ export const User = model('User', {
 
     expect(await generatedText(outputDir)).toContain('second');
     await stop(done);
-  }, 60_000);
+  }, 25_000);
 
   it('survives a crashed child and regenerates on the next change', async () => {
     const { schemaPath, outputDir } = await makeProject({ 'user.schema.ts': USER });
@@ -409,7 +409,7 @@ export const User = model('User', {
     await errored('exited with code 3', 2);
 
     await stop(done);
-  }, 60_000);
+  }, 25_000);
 });
 
 describe('watching the imports of an entry outside its folder', () => {
@@ -480,7 +480,7 @@ describe('watching the imports of an entry outside its folder', () => {
     expect(detected()).toBe(1);
 
     await stop(done);
-  }, 60_000);
+  }, 25_000);
 
   it('output, handles.ts and node_modules never trigger', async () => {
     const { schemaPath, outputDir, entry, shared } = await outsideProject(['User']);
@@ -499,7 +499,7 @@ describe('watching the imports of an entry outside its folder', () => {
 
     expect(detected()).toBe(0);
     await stop(done);
-  }, 60_000);
+  }, 25_000);
 
   it('a module newly imported after a regeneration is then watched', async () => {
     const { schemaPath, outputDir, entry, shared } = await outsideProject(['User']);
@@ -517,7 +517,7 @@ describe('watching the imports of an entry outside its folder', () => {
     );
 
     await stop(done);
-  }, 120_000);
+  }, 25_000);
 
   it('a module removed from the graph stops triggering', async () => {
     const { schemaPath, outputDir, entry, shared } = await outsideProject(['User', 'Post']);
@@ -538,7 +538,7 @@ describe('watching the imports of an entry outside its folder', () => {
     await logged('regenerated in', 2);
     expect(await generatedText(outputDir)).toContain('stillwatched');
     await stop(done);
-  }, 120_000);
+  }, 25_000);
 
   it('an entry outside path triggers', async () => {
     const target = await makeProject({ 'README.md': 'no schema here\n' });
@@ -572,7 +572,7 @@ describe('watching the imports of an entry outside its folder', () => {
     expect(await generatedText(target.outputDir)).toContain('viaentry');
 
     await stop(done);
-  }, 60_000);
+  }, 25_000);
 
   it('a listed file outside the folder triggers', async () => {
     const target = await makeProject({ 'README.md': 'no schema here\n' });
@@ -604,7 +604,7 @@ describe('watching the imports of an entry outside its folder', () => {
     expect(await generatedText(target.outputDir)).toContain('listedfield');
 
     await stop(done);
-  }, 60_000);
+  }, 25_000);
 
   it('a broken module during the recompute keeps the watcher alive', async () => {
     const { schemaPath, outputDir, entry, shared } = await outsideProject(['User']);
@@ -623,7 +623,7 @@ describe('watching the imports of an entry outside its folder', () => {
     );
 
     await stop(done);
-  }, 120_000);
+  }, 25_000);
 });
 describe('watching a mixed entry', () => {
   let logSpy: ReturnType<typeof spyOn>;

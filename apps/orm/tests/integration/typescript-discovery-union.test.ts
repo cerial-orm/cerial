@@ -219,7 +219,7 @@ describe('schemas[].files through the CLI', () => {
     expect(text).toContain('Alpha');
     expect(text).toContain('Beta');
     expect(text).not.toContain('Unlisted');
-  }, 60_000);
+  });
 
   it('refuses a listed file that does not exist, naming the field and the path, and writes nothing', async () => {
     const dir = await tempProject({
@@ -232,7 +232,7 @@ describe('schemas[].files through the CLI', () => {
     expect(output).toContain("'files'");
     expect(output).toContain('src/missing.ts');
     expect(await readdir(dir)).not.toContain('out');
-  }, 60_000);
+  });
 
   it('refuses a files list holding an empty string, naming the field', async () => {
     const dir = await tempProject({
@@ -243,7 +243,7 @@ describe('schemas[].files through the CLI', () => {
 
     expect(code, output).not.toBe(0);
     expect(output).toContain('files');
-  }, 60_000);
+  });
 });
 
 describe('discovery through the built binary', () => {

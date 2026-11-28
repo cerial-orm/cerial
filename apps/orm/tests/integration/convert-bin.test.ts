@@ -144,7 +144,7 @@ describe.each(runtimes)('$name', ({ binary }) => {
     ).join('\n');
     expect(text).toContain('Post');
     expect(text).toContain('author');
-  }, 120_000);
+  }, 10_000);
 
   it('refuses a second convert without --remove-source on duplicate names and changes nothing', async () => {
     const dir = await project(cerialFiles);
@@ -163,7 +163,7 @@ describe.each(runtimes)('$name', ({ binary }) => {
     expect(back.code).toBe(1);
     expect(back.output).toContain('Duplicate model name');
     expect(await hashes(dir)).toEqual(before);
-  }, 120_000);
+  }, 10_000);
 
   it('refuses to overwrite an existing target and changes nothing', async () => {
     const dir = await project({
