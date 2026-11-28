@@ -9,6 +9,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, spyOn } from 'bu
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { toClientClassName } from '../../src/cli/config';
+import { resolvePathFilter } from '../../src/cli/filters';
 import { formatSchema } from '../../src/cli/format';
 import {
   type CliInvocation,
@@ -46,6 +47,7 @@ export const User = model('User', {
 });
 `;
 
+const TIMEOUT = 10_000;
 let project: string;
 let counter = 0;
 
@@ -622,4 +624,140 @@ describe('watching the imports of an entry outside its folder', () => {
 
     await stop(done);
   }, 120_000);
+});
+describe('watching a mixed entry', () => {
+  let logSpy: ReturnType<typeof spyOn>;
+  let errorSpy: ReturnType<typeof spyOn>;
+
+  beforeEach(async () => {
+    await mkdir(ROOT, { recursive: true });
+    logSpy = spyOn(console, 'log');
+    errorSpy = spyOn(console, 'error');
+  });
+
+  afterEach(() => {
+    logSpy.mockRestore();
+    errorSpy.mockRestore();
+  });
+
+  const customer = (extra = '') =>
+    `model Customer {\n  id Record(int) @id\n  name String\n${extra}  orders Relation[] @model(Purchase)\n}\n`;
+  const purchase = (extra = '') => `import { f, model } from '../../../../src/schema';
+import { Customer } from './cerial/handles';
+
+export const Purchase = model('Purchase', {
+  id: f.record('int').id(),
+  customer: f.relation(Customer),${extra}
+});
+`;
+  const detected = (): number =>
+    logSpy.mock.calls.filter((call: unknown[]) => String(call[0]).includes('Change detected')).length;
+  const quiet = (): Promise<void> => new Promise((done) => setTimeout(done, 1_200));
+  const handlesText = (schemaPath: string): Promise<string> => readFile(join(schemaPath, 'cerial/handles.ts'), 'utf8');
+
+  async function mixedProject(files: Record<string, string> = {}) {
+    const target = await makeProject({
+      'customer.cerial': customer(),
+      'purchase.schema.ts': purchase(),
+      ...files,
+    });
+    expect(await runGenerateChild(target, CLI)).toBeNull();
+
+    return target;
+  }
+
+  async function stop(done: Promise<void>): Promise<void> {
+    process.emit('SIGINT');
+    await done;
+  }
+
+  it(
+    'a .cerial edit that changes a shape regenerates the handles and the client',
+    async () => {
+      const { schemaPath, outputDir } = await mixedProject();
+      expect(await generatedText(outputDir)).not.toContain('nickname');
+      expect(await handlesText(schemaPath)).not.toContain('nickname');
+      const logged = logWaiter(logSpy);
+      const done = startWatcher([{ schemaPath, outputDir }], { cli: CLI });
+      await logged('Watching 1 schema');
+
+      await writeFile(join(schemaPath, 'customer.cerial'), customer('  nickname String?\n'));
+      await logged('regenerated in');
+
+      expect(await generatedText(outputDir)).toContain('nickname');
+      expect(await handlesText(schemaPath)).toContain('nickname');
+      await stop(done);
+      expect(errorSpy).not.toHaveBeenCalled();
+    },
+    TIMEOUT,
+  );
+
+  it(
+    'a TypeScript edit regenerates the client of the same mixed entry',
+    async () => {
+      const { schemaPath, outputDir } = await mixedProject();
+      expect(await generatedText(outputDir)).not.toContain('receipt');
+      const logged = logWaiter(logSpy);
+      const done = startWatcher([{ schemaPath, outputDir }], { cli: CLI });
+      await logged('Watching 1 schema');
+
+      await writeFile(join(schemaPath, 'purchase.schema.ts'), purchase('\n  receipt: f.string().optional(),'));
+      await logged('regenerated in');
+
+      expect(await generatedText(outputDir)).toContain('receipt');
+      await stop(done);
+      expect(errorSpy).not.toHaveBeenCalled();
+    },
+    TIMEOUT,
+  );
+
+  it(
+    'an excluded .ts file does not regenerate, and an included one still does',
+    async () => {
+      const draft = purchase().replace('../../../../src', '../../../../../src').replace('./cerial', '../cerial');
+      const { schemaPath, outputDir } = await makeProject({
+        'customer.cerial': customer(),
+        'purchase.schema.ts': purchase(),
+        'drafts/scratch.schema.ts': draft
+          .replace("'Purchase'", "'Scratch'")
+          .replace('export const Purchase', 'export const Scratch'),
+      });
+      const exclude = ['drafts/**'];
+      const configPath = join(project, 'cerial.config.json');
+      await writeFile(
+        configPath,
+        JSON.stringify({ schemas: { blog: { path: schemaPath, output: outputDir, exclude } } }),
+      );
+      const target: WatchTarget = {
+        name: 'blog',
+        clientClassName: toClientClassName('blog'),
+        schemaPath,
+        outputDir,
+        configPath,
+        filter: resolvePathFilter({ schemaConfig: { exclude }, basePath: schemaPath }),
+      };
+      expect(await runGenerateChild(target, CLI)).toBeNull();
+      expect(await generatedText(outputDir)).not.toContain('Scratch');
+      const logged = logWaiter(logSpy);
+      const done = startWatcher([target], { cli: CLI });
+      await logged('Watching 1 schema');
+
+      await writeFile(
+        join(schemaPath, 'drafts/scratch.schema.ts'),
+        draft.replace(/\n\}\);/, '\n  ignoredfield: f.string().optional(),\n});'),
+      );
+      await quiet();
+      expect(detected()).toBe(0);
+      expect(await generatedText(outputDir)).not.toContain('ignoredfield');
+
+      await writeFile(join(schemaPath, 'purchase.schema.ts'), purchase('\n  keptfield: f.string().optional(),'));
+      await logged('regenerated in');
+      const text = await generatedText(outputDir);
+      expect(text).toContain('keptfield');
+      expect(text).not.toContain('ignoredfield');
+      expect(detected()).toBe(1);
+      await stop(done);
+    },
+    TIMEOUT,
+  );
 });
