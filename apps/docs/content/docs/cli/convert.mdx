@@ -240,7 +240,7 @@ A package-provided field set is refused rather than expanded. Convert does not l
 | A bare id type name that is not an identifier: `f.record('a b')` | Refused | Refused by name, because it would read back as a different id type. |
 | A declaration, field or element name in the SurrealDB reserved keyword set, such as `model('select')` or a field `value` | Refused | Refused, because `cerial generate` refuses a reserved keyword as a name. |
 | A string holding both quote kinds, as a default: `it's "x"` | Converted | Written as is, and reads back equal. Nothing is lost. |
-| A `@default` or `@defaultAlways` string that does not reparse equal; measured: any `)`, any `//`, U+2028, and a leading quote with trailing whitespace. A newline is already refused by the builder | Refused | Refused. `.cerial` has no escape for these, so the default would read back as a different value. |
+| A `@default` or `@defaultAlways` string that does not reparse equal; measured: any `//`, U+2028, and a leading quote with trailing whitespace. A newline is already refused by the builder | Refused | Refused. `.cerial` has no escape for these, so the default would read back as a different value. |
 | A `variant.string` value that does not reparse equal; measured: a comma, CR or LF, and a quote followed by `#` | Refused | Refused for the same reason: the value would split or change when read back. |
 
 ### Converting to TypeScript

@@ -718,7 +718,7 @@ describe('rows that refuse, --to cerial', () => {
     const message = await refusesTwice(
       {
         'close.schema.ts': mod(
-          "export const Close = model('Close', { id: f.record().id(), s: f.string().default('a ) b') });",
+          "export const Close = model('Close', { id: f.record().id(), s: f.string().default('x//') });",
         ),
         'slashes.schema.ts': mod(
           "export const Slashes = model('Slashes', { id: f.record().id(), s: f.string().default('a // b') });",

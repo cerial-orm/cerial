@@ -62,6 +62,13 @@ const VALUE_REQUIRED_DECORATORS: Record<string, string> = {
   '@key': '@key(name)',
 };
 
+/**
+ * One decorator with its optional argument list. A quoted string inside the arguments may hold a ')',
+ * so the argument ends at the first ')' outside quotes; a quote always ends its string (no escapes).
+ * A lone quote that closes no string falls back to a plain character, as it did before.
+ */
+export const DECORATOR_TOKEN = /@\w+(?:\((?:'[^']*'|"[^"]*"|[^)])*\))?/g;
+
 /** Check if a token is a value-requiring decorator with empty parentheses, e.g. @default() */
 function isEmptyParenDecorator(token: string): string | undefined {
   const match = token.match(/^(@\w+)\(\s*\)$/);
@@ -70,11 +77,23 @@ function isEmptyParenDecorator(token: string): string | undefined {
   return match[1]! in VALUE_REQUIRED_DECORATORS ? match[1] : undefined;
 }
 
+/** Ends the message for an argument that opens a quote and never closes it */
+export const UNTERMINATED_STRING_ARGUMENT = 'has an unterminated string argument';
+
+/** An argument that opens a quote but does not end with it, e.g. @default('a) */
+function hasUnterminatedString(token: string): boolean {
+  const arg = token.match(/^@\w+\(\s*(['"])(.*)\)$/s);
+  if (!arg) return false;
+  const body = arg[2]!.trimEnd();
+
+  return !(body.length && body.endsWith(arg[1]!));
+}
+
 /** Parse decorators from a field line (at the end) */
 export function parseDecorators(line: string, lineNumber: number, errors?: string[]): ASTDecorator[] {
   const decorators: ASTDecorator[] = [];
   const declarationName = line.trim().split(/\s+/)[0];
-  const decoratorMatches = line.matchAll(/@\w+(?:\([^)]*\))?/g);
+  const decoratorMatches = line.matchAll(DECORATOR_TOKEN);
 
   for (const match of decoratorMatches) {
     const token = match[0];
@@ -82,7 +101,11 @@ export function parseDecorators(line: string, lineNumber: number, errors?: strin
     const range = createRange(createPosition(lineNumber, col, 0), createPosition(lineNumber, col + token.length, 0));
 
     const entry = matchDecoratorToken(token);
-    if (entry) {
+    if (entry && hasUnterminatedString(token)) {
+      // Kept in the AST so a caller that tolerates the error (the formatter) still prints the decorator
+      decorators.push(entry.parse(token, range) as ASTDecorator);
+      errors?.push(`Decorator '${entry.name}' on '${declarationName}' ${UNTERMINATED_STRING_ARGUMENT}`);
+    } else if (entry) {
       const emptyDec = isEmptyParenDecorator(token);
       if (emptyDec) {
         errors?.push(`Decorator '${emptyDec}' requires a value. Use ${VALUE_REQUIRED_DECORATORS[emptyDec]}`);
@@ -147,7 +170,7 @@ export function parseFieldDeclaration(
   const decoratorErrors: string[] = [];
   const decorators = parseDecorators(withoutPrivate, lineNumber, decoratorErrors);
   // Remove decorators from the line for field parsing
-  const withoutDecorators = withoutPrivate.replace(/@\w+(?:\([^)]*\))?/g, '').trim();
+  const withoutDecorators = withoutPrivate.replace(DECORATOR_TOKEN, '').trim();
 
   // Parse field name and type
   // Pattern: fieldName Type or fieldName Type? or fieldName Type[]
@@ -223,20 +246,14 @@ export function parseFieldDeclaration(
 
 /** Extract field name from declaration */
 export function extractFieldName(line: string): string | null {
-  const trimmed = line
-    .trim()
-    .replace(/@\w+(?:\([^)]*\))?/g, '')
-    .trim();
+  const trimmed = line.trim().replace(DECORATOR_TOKEN, '').trim();
   const parts = trimmed.split(/\s+/);
   return parts[0] ?? null;
 }
 
 /** Extract field type from declaration */
 export function extractFieldType(line: string): string | null {
-  const trimmed = line
-    .trim()
-    .replace(/@\w+(?:\([^)]*\))?/g, '')
-    .trim();
+  const trimmed = line.trim().replace(DECORATOR_TOKEN, '').trim();
   const parts = trimmed.split(/\s+/);
   if (parts.length < 2) return null;
   let typeStr = parts[1]!;
@@ -248,10 +265,7 @@ export function extractFieldType(line: string): string | null {
 
 /** Check if field has optional marker (Type?) */
 export function hasOptionalMarker(line: string): boolean {
-  const trimmed = line
-    .trim()
-    .replace(/@\w+(?:\([^)]*\))?/g, '')
-    .trim();
+  const trimmed = line.trim().replace(DECORATOR_TOKEN, '').trim();
   const parts = trimmed.split(/\s+/);
   if (parts.length < 2) return false;
   return parts[1]!.endsWith('?');
@@ -259,10 +273,7 @@ export function hasOptionalMarker(line: string): boolean {
 
 /** Check if field is an array type (String[], Int[], Date[], Record[], etc.) */
 export function hasArrayMarker(line: string): boolean {
-  const trimmed = line
-    .trim()
-    .replace(/@\w+(?:\([^)]*\))?/g, '')
-    .trim();
+  const trimmed = line.trim().replace(DECORATOR_TOKEN, '').trim();
   const parts = trimmed.split(/\s+/);
   if (parts.length < 2) return false;
   return isArrayType(parts[1]!);

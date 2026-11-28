@@ -9,6 +9,7 @@
  */
 
 import { parse } from '../parser/parser';
+import { UNTERMINATED_STRING_ARGUMENT } from '../parser/types/model/field-declaration-parser';
 import { tokenize } from '../parser/tokenizer';
 import type { ASTEnum, ASTLiteral, ASTModel, ASTObject, ASTTuple, SchemaAST, SourceRange } from '../types';
 import type { CommentMap } from './comment-attacher';
@@ -192,7 +193,9 @@ function findTrailingCommentIndex(line: string, marker: string): number {
  */
 export function formatCerialSource(source: string, options?: FormatOptions): FormatResult {
   // 1. Parse and validate
-  const { ast, errors } = parse(source);
+  const { ast, errors: parseErrors } = parse(source);
+  // The formatter still repairs an unterminated quote instead of refusing it; only generate refuses.
+  const errors = parseErrors.filter((error) => !error.message.endsWith(UNTERMINATED_STRING_ARGUMENT));
 
   if (errors.length > 0) {
     const first = errors[0]!;

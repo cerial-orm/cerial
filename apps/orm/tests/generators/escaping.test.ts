@@ -30,6 +30,9 @@ const HOSTILE = [
   { label: 'semicolon', schema: "a; DEFINE TABLE evil; --'", value: "a; DEFINE TABLE evil; --'" },
   { label: 'code breakout', schema: "x'; globalThis.pwned = 1; '", value: "x'; globalThis.pwned = 1; '" },
   { label: 'comment terminator', schema: '*/ x /*', value: '*/ x /*' },
+  { label: 'closing parenthesis', schema: 'a)b', value: 'a)b' },
+  { label: 'parentheses only', schema: '))', value: '))' },
+  { label: 'parenthesised word', schema: '(x)', value: '(x)' },
 ];
 
 const quotedSurql = (v: string) => `'${v.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
