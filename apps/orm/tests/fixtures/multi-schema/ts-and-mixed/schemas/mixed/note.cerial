@@ -1,0 +1,7 @@
+# Points at a TypeScript model of the same entry by name
+model MsTmNote {
+  id Record @id
+  body String
+  thingId Record?
+  thing Relation? @field(thingId) @model(MsTmThing)
+}
