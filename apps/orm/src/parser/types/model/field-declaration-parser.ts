@@ -62,12 +62,72 @@ const VALUE_REQUIRED_DECORATORS: Record<string, string> = {
   '@key': '@key(name)',
 };
 
+/** One decorator found in a line, with its optional argument list */
+export interface DecoratorMatch {
+  readonly token: string;
+  readonly index: number;
+}
+
 /**
- * One decorator with its optional argument list. A quoted string inside the arguments may hold a ')',
- * so the argument ends at the first ')' outside quotes; a quote always ends its string (no escapes).
- * A lone quote that closes no string falls back to a plain character, as it did before.
+ * For each index, where the argument list ends if it is read from there: just past the first ')' outside
+ * quotes, or -1. A quote that has a partner later in the line holds a whole string (a ')' inside it does
+ * not end the list, no escapes); if that reading never finds a ')', the quote is a plain character. This
+ * is the same answer a backtracking pattern gives, computed once per line in linear time: the pattern
+ * took exponential time on an unclosed list followed by many quotes.
  */
-export const DECORATOR_TOKEN = /@\w+(?:\((?:'[^']*'|"[^"]*"|[^)])*\))?/g;
+function argumentEnds(line: string): Int32Array {
+  const ends = new Int32Array(line.length + 1).fill(-1);
+  let nextSingle = -1;
+  let nextDouble = -1;
+
+  for (let i = line.length - 1; i >= 0; i--) {
+    const char = line[i]!;
+    if (char === ')') {
+      ends[i] = i + 1;
+    } else {
+      const partner = char === "'" ? nextSingle : char === '"' ? nextDouble : -1;
+      const afterString = partner === -1 ? -1 : ends[partner + 1]!;
+      ends[i] = afterString !== -1 ? afterString : ends[i + 1]!;
+    }
+    if (char === "'") nextSingle = i;
+    else if (char === '"') nextDouble = i;
+  }
+
+  return ends;
+}
+
+/** Every decorator in a line, each with its argument list when it has a closed one */
+export function findDecorators(line: string): DecoratorMatch[] {
+  const names = /@\w+/g;
+  const found: DecoratorMatch[] = [];
+  let ends: Int32Array | undefined;
+
+  for (let match = names.exec(line); match; match = names.exec(line)) {
+    let end = match.index + match[0].length;
+    if (line[end] === '(') {
+      ends ??= argumentEnds(line);
+      const close = ends[end + 1]!;
+      if (close !== -1) end = close;
+    }
+    found.push({ token: line.slice(match.index, end), index: match.index });
+    names.lastIndex = end;
+  }
+
+  return found;
+}
+
+/** The line with every decorator cut out */
+export function stripDecorators(line: string): string {
+  let out = '';
+  let from = 0;
+
+  for (const { token, index } of findDecorators(line)) {
+    out += line.slice(from, index);
+    from = index + token.length;
+  }
+
+  return out + line.slice(from);
+}
 
 /** Check if a token is a value-requiring decorator with empty parentheses, e.g. @default() */
 function isEmptyParenDecorator(token: string): string | undefined {
@@ -91,7 +151,7 @@ function hasUnterminatedString(token: string): boolean {
 
 /**
  * Cut a trailing `//` comment, leaving a `//` inside a quoted string alone. Same quote rule as
- * DECORATOR_TOKEN: a quote ends at the next matching quote, backslash is literal, and a quote that
+ * the decorator scan: a quote ends at the next matching quote, backslash is literal, and a quote that
  * closes nothing is a plain character.
  */
 function stripLineComment(line: string): string {
@@ -110,11 +170,8 @@ function stripLineComment(line: string): string {
 export function parseDecorators(line: string, lineNumber: number, errors?: string[]): ASTDecorator[] {
   const decorators: ASTDecorator[] = [];
   const declarationName = line.trim().split(/\s+/)[0];
-  const decoratorMatches = line.matchAll(DECORATOR_TOKEN);
 
-  for (const match of decoratorMatches) {
-    const token = match[0];
-    const col = match.index ?? 0;
+  for (const { token, index: col } of findDecorators(line)) {
     const range = createRange(createPosition(lineNumber, col, 0), createPosition(lineNumber, col + token.length, 0));
 
     const entry = matchDecoratorToken(token);
@@ -187,7 +244,7 @@ export function parseFieldDeclaration(
   const decoratorErrors: string[] = [];
   const decorators = parseDecorators(withoutPrivate, lineNumber, decoratorErrors);
   // Remove decorators from the line for field parsing
-  const withoutDecorators = withoutPrivate.replace(DECORATOR_TOKEN, '').trim();
+  const withoutDecorators = stripDecorators(withoutPrivate).trim();
 
   // Parse field name and type
   // Pattern: fieldName Type or fieldName Type? or fieldName Type[]
@@ -263,14 +320,14 @@ export function parseFieldDeclaration(
 
 /** Extract field name from declaration */
 export function extractFieldName(line: string): string | null {
-  const trimmed = line.trim().replace(DECORATOR_TOKEN, '').trim();
+  const trimmed = stripDecorators(line.trim()).trim();
   const parts = trimmed.split(/\s+/);
   return parts[0] ?? null;
 }
 
 /** Extract field type from declaration */
 export function extractFieldType(line: string): string | null {
-  const trimmed = line.trim().replace(DECORATOR_TOKEN, '').trim();
+  const trimmed = stripDecorators(line.trim()).trim();
   const parts = trimmed.split(/\s+/);
   if (parts.length < 2) return null;
   let typeStr = parts[1]!;
@@ -282,7 +339,7 @@ export function extractFieldType(line: string): string | null {
 
 /** Check if field has optional marker (Type?) */
 export function hasOptionalMarker(line: string): boolean {
-  const trimmed = line.trim().replace(DECORATOR_TOKEN, '').trim();
+  const trimmed = stripDecorators(line.trim()).trim();
   const parts = trimmed.split(/\s+/);
   if (parts.length < 2) return false;
   return parts[1]!.endsWith('?');
@@ -290,7 +347,7 @@ export function hasOptionalMarker(line: string): boolean {
 
 /** Check if field is an array type (String[], Int[], Date[], Record[], etc.) */
 export function hasArrayMarker(line: string): boolean {
-  const trimmed = line.trim().replace(DECORATOR_TOKEN, '').trim();
+  const trimmed = stripDecorators(line.trim()).trim();
   const parts = trimmed.split(/\s+/);
   if (parts.length < 2) return false;
   return isArrayType(parts[1]!);

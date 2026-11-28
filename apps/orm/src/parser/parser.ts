@@ -40,7 +40,7 @@ import {
 } from './types';
 import { DECORATOR_REGISTRY, matchDecoratorToken } from './registry';
 import type { DecoratorEntry } from './registry';
-import { DECORATOR_TOKEN } from './types/model/field-declaration-parser';
+import { findDecorators, stripDecorators } from './types/model/field-declaration-parser';
 import { isMixedPickOmit, parseExtendsBracket } from './types/model/model-declaration-parser';
 import { isTypeName, toleratesUnresolvedTypes, withUnresolvedTypes } from './unresolved-types';
 
@@ -488,11 +488,9 @@ function parseTupleElement(
   const withoutPrivate = isPrivate ? trimmed.replace(/\s*!!private\s*/g, '').trim() : trimmed;
 
   // Extract decorators from the element token
-  const decoratorMatches = [...withoutPrivate.matchAll(DECORATOR_TOKEN)];
   const decorators: ASTDecorator[] = [];
 
-  for (const match of decoratorMatches) {
-    const dToken = match[0];
+  for (const { token: dToken } of findDecorators(withoutPrivate)) {
     const range = createRange(createPosition(0, 0, 0), createPosition(0, dToken.length, 0));
 
     const entry = matchDecoratorToken(dToken, 'tupleElement');
@@ -501,7 +499,7 @@ function parseTupleElement(
   }
 
   // Remove decorators from the token for type parsing
-  const withoutDecorators = withoutPrivate.replace(DECORATOR_TOKEN, '').trim();
+  const withoutDecorators = stripDecorators(withoutPrivate).trim();
   const parts = withoutDecorators.split(/\s+/);
   if (!parts.length) return null;
 
