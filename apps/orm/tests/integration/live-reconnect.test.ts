@@ -9,17 +9,29 @@
  */
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
-import type { Surreal } from 'surrealdb';
+import { Surreal } from 'surrealdb';
 import { CerialConnectionError } from 'cerial';
 import { CerialClient } from '../e2e/generated/client';
 import { restartContainer, RESTARTABLE_CONTAINER } from './restartable-container';
 import { type Relay, startRelay } from './tcp-relay';
 
+// Its own database, so the spec never relies on an earlier e2e run having migrated `main`
+const DATABASE = `cerial_live_reconnect_${Date.now()}`;
+
+const admin = async (): Promise<Surreal> => {
+  const root = new Surreal();
+  await root.connect('ws://127.0.0.1:8000/rpc');
+  await root.signin({ username: 'root', password: 'root' });
+  await root.use({ namespace: 'main' });
+
+  return root;
+};
+
 const config = (url: string) => ({
   url,
   auth: { username: 'root', password: 'root' },
   namespace: 'main',
-  database: 'main',
+  database: DATABASE,
 });
 
 const containerIds = async (): Promise<string> => {
@@ -71,9 +83,21 @@ describe('$live across a reconnect', () => {
 
   beforeAll(async () => {
     idsBefore = await containerIds();
+    const root = await admin();
+    try {
+      await root.query(`DEFINE DATABASE ${DATABASE}`).collect();
+    } finally {
+      await root.close();
+    }
   });
 
   afterAll(async () => {
+    const root = await admin();
+    try {
+      await root.query(`REMOVE DATABASE IF EXISTS ${DATABASE}`).collect();
+    } finally {
+      await root.close();
+    }
     expect(await containerIds()).toBe(idsBefore);
   });
 
@@ -197,7 +221,7 @@ describe('$live across a reconnect', () => {
         await direct.disconnect().catch(() => {});
       }
     },
-    60_000,
+    55_000,
   );
 
   // The documented recipe, measured: the same client disconnects and connects again inside the watch loop.
@@ -238,6 +262,6 @@ describe('$live across a reconnect', () => {
         await direct.disconnect().catch(() => {});
       }
     },
-    60_000,
+    55_000,
   );
 });
