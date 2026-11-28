@@ -13,7 +13,12 @@ import { entrySources, generate, generateMultiSchema, generateSingleSchema } fro
 import { buildWatchTargets } from '../../../src/cli/commands/generate';
 import { singleSchemaOptions } from '../../../src/cli/watcher';
 import { entryModule, modelModule, removeTempProjects, tempProject } from '../../registration-project';
-import { ALLOW_UNSAFE_OUTPUT_FLAG, OUTPUT_MANIFEST_NAME } from '../../../src/cli/output-guard';
+import {
+  ALLOW_UNSAFE_OUTPUT_FLAG,
+  OUTPUT_MANIFEST_NAME,
+  assertNoUnclaimedTargets,
+  assertSafeOutput,
+} from '../../../src/cli/output-guard';
 
 const bases: string[] = [];
 
@@ -383,5 +388,61 @@ describe('generate() applies the project root from every source of the output', 
 
     expect(result.success).toBe(false);
     expect(result.errors[0]).toContain(ALLOW_UNSAFE_OUTPUT_FLAG);
+  });
+});
+
+const HOSTILE = 'evil\u001b[31m\nforged line\u202egnp.ts';
+
+async function base(): Promise<string> {
+  return (await setup()).base;
+}
+
+function expectEscaped(message: string): void {
+  expect(message).not.toContain('\u001b');
+  expect(message).not.toContain('\n' + 'forged line');
+  expect(message).not.toContain('\u202e');
+  expect(message).toContain('evil\\u{1b}[31m\\nforged line\\u{202e}gnp.ts');
+}
+
+describe('generate refusals escape the output folder', () => {
+  it('outside the project root', async () => {
+    const root = await base();
+    const output = join(await base(), HOSTILE);
+    const error = await assertSafeOutput({ outputDir: output, sources: [], projectRoot: root }).catch((e: Error) => e);
+
+    expect(error).toBeInstanceOf(Error);
+    expectEscaped((error as Error).message);
+  });
+
+  it('containing a schema source', async () => {
+    const dir = join(await base(), HOSTILE);
+    await mkdir(dir, { recursive: true });
+    const source = join(dir, 'a.cerial');
+    await writeFile(source, 'model A {\n  id Record @id\n}\n');
+    const error = await assertSafeOutput({ outputDir: dir, sources: [source] }).catch((e: Error) => e);
+
+    expect(error).toBeInstanceOf(Error);
+    expectEscaped((error as Error).message);
+  });
+
+  for (const previous of [null, [] as string[]]) {
+    it(`overwriting unclaimed files (manifest: ${previous === null ? 'absent' : 'present'})`, async () => {
+      const dir = join(await base(), HOSTILE);
+      await mkdir(dir, { recursive: true });
+      const file = join(dir, 'client.ts');
+      await writeFile(file, '// mine\n');
+      const error = await assertNoUnclaimedTargets(dir, [file], previous).catch((e: Error) => e);
+
+      expect(error).toBeInstanceOf(Error);
+      expectEscaped((error as Error).message);
+    });
+  }
+
+  it('an ordinary path is printed unchanged', async () => {
+    const root = await base();
+    const output = join(await base(), 'plain out');
+    const error = await assertSafeOutput({ outputDir: output, sources: [], projectRoot: root }).catch((e: Error) => e);
+
+    expect((error as Error).message).toContain(`'${join(await realpath(join(output, '..')), 'plain out')}'`);
   });
 });
