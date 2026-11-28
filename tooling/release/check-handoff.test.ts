@@ -5,13 +5,14 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import type { Scratch } from '../hooks/scratch.ts';
 import { newScratch, removeScratchesAfterAll, seed, write } from '../hooks/test-support.ts';
-import { checkHandoff, REQUIRED_ROWS, runbook, type Published } from './check-handoff.ts';
+import { checkHandoff, parseBands, runbook, type Published } from './check-handoff.ts';
 
 removeScratchesAfterAll();
 
 const CHECK = join(import.meta.dir, 'check-handoff.ts');
 const ORM_NOTES = 'apps/docs/content/docs/releases/orm/0/3.mdx';
 const EXT_NOTES = 'apps/docs/content/docs/releases/extension/0/2.mdx';
+const REQUIRED_ROWS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '13'] as const;
 const NOT_PUBLISHED = (): Published => 'no';
 
 function statusTable(overrides: Record<string, string> = {}): string {
@@ -48,6 +49,7 @@ function run(f: ReturnType<typeof fixture>, extra: Partial<Parameters<typeof che
     repo: f.dir,
     status: f.status,
     version: '0.3.0',
+    bands: REQUIRED_ROWS,
     extVersion: '0.2.0',
     published: NOT_PUBLISHED,
     ...extra,
@@ -61,6 +63,11 @@ describe('check-handoff', () => {
 
   test('the runbook prints commands and runs none', () => {
     expect(runbook('0.3.0', '0.2.0').join('\n')).toContain('orm-v0.3.0');
+  });
+
+  test('the runbook names the extension tag only when there is an extension', () => {
+    expect(runbook('0.3.1').join('\n')).not.toContain('ext-v');
+    expect(runbook('0.3.1', '0.2.1').join('\n')).toContain('ext-v0.2.1');
   });
 
   test('a malformed version is refused', () => {
@@ -166,14 +173,74 @@ describe('check-handoff', () => {
     expect(lines).toEqual(['cannot tell whether cerial@0.3.0 is on npm: ENOTFOUND']);
   });
 
+  test('only the named bands are required; unplanned bands are ignored', () => {
+    const f = fixture();
+    write(
+      f.scratch,
+      'STATUS.md',
+      [
+        '| id | title | done | state |',
+        '|---|---|---|---|',
+        '| 01 | t | 35/35 | done |',
+        '| 03 | t | 0/0 | planned |',
+      ].join('\n'),
+    );
+    expect(run(f, { bands: ['01'] })).toEqual([]);
+  });
+
+  test('a named band short of done is refused naming the row', () => {
+    const f = fixture();
+    write(f.scratch, 'STATUS.md', '| 01 | t | 34/35 | in progress |\n');
+    expect(run(f, { bands: ['01'] })).toEqual(['status row 01 is 34/35 and in progress, not done']);
+  });
+
+  test('a named band absent from the table is refused', () => {
+    expect(run(fixture(), { bands: ['01', '14'] })).toEqual(['status row 14 is missing']);
+  });
+
+  test('an empty or malformed band list is refused', () => {
+    expect(run(fixture(), { bands: [] })).toEqual(['--bands needs ids of two digits']);
+    expect(run(fixture(), { bands: ['1'] })).toEqual(['--bands needs ids of two digits']);
+    expect(parseBands('01,02')).toEqual(['01', '02']);
+    expect(parseBands('1')).toBeUndefined();
+    expect(parseBands('')).toBeUndefined();
+    expect(parseBands('01,')).toBeUndefined();
+  });
+
+  test('without an extension version its package, notes and tag are not checked', () => {
+    const f = fixture();
+    write(f.scratch, 'apps/vscode-extension/package.json', '{ "version": "9.9.9" }\n');
+    write(f.scratch, EXT_NOTES, 'nothing\n');
+    f.git('tag', 'ext-v0.2.0');
+
+    expect(run(f, { extVersion: undefined })).toEqual([]);
+    expect(run(f)).not.toEqual([]);
+  });
+
+  test('the command line exits 2 on a malformed or missing --bands,', () => {
+    const f = fixture();
+    const run2 = (...args: string[]) =>
+      spawnSync(process.execPath, [CHECK, f.status, ...args], { cwd: f.dir, encoding: 'utf8' });
+    const bad = run2('--version', '0.3.0', '--bands', '1');
+    expect(bad.status).toBe(2);
+    expect(bad.stderr).toContain('--bands');
+    expect(run2('--version', '0.3.0').status).toBe(2);
+    // 0.3.0 is on the registry, so the run is refused, but not for its bands.
+    expect(run2('--version', '0.3.0', '--bands', '01,02').stdout).not.toContain('status row');
+  });
+
   test('the command line exits 2 without a version and 1 on a refusal', () => {
     const f = fixture();
     const missing = spawnSync(process.execPath, [CHECK, f.status], { cwd: f.dir, encoding: 'utf8' });
     expect(missing.status).toBe(2);
-    const refused = spawnSync(process.execPath, [CHECK, f.status, '--version', '9.9.9', '--ext-version', '0.2.0'], {
-      cwd: f.dir,
-      encoding: 'utf8',
-    });
+    const refused = spawnSync(
+      process.execPath,
+      [CHECK, f.status, '--version', '9.9.9', '--bands', '01', '--ext-version', '0.2.0'],
+      {
+        cwd: f.dir,
+        encoding: 'utf8',
+      },
+    );
     expect(refused.status).toBe(1);
     expect(refused.stdout).toContain('apps/orm/package.json holds 0.3.0, not 9.9.9');
   });

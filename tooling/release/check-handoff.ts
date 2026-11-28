@@ -2,14 +2,11 @@
 // to cut the release, and while a tag or a published version already exists. It verifies readiness and prints
 // the commands the maintainer runs; it never tags, pushes or publishes.
 //
-//   bun run tooling/release/check-handoff.ts <status> --version <orm> --ext-version <extension>
+//   bun run tooling/release/check-handoff.ts <status> --version <orm> --bands <id,id> [--ext-version <extension>]
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { withoutGit } from '../hooks/scratch.ts';
-
-/** Programme rows that must be finished: 01 to 11 and 13. Twelve rows are read; 12 is this gate's own. */
-export const REQUIRED_ROWS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '13'] as const;
 
 const VERSION = /^\d+\.\d+\.\d+$/;
 
@@ -20,7 +17,10 @@ export interface HandoffOptions {
   readonly repo: string;
   readonly status: string;
   readonly version: string;
-  readonly extVersion: string;
+  /** Band rows of the status table that must be finished; the caller names them per release. */
+  readonly bands: readonly string[];
+  /** Absent when the release ships no extension: its package, notes and tag are then not checked. */
+  readonly extVersion?: string;
   /** Whether a package version is on the registry. Injected by tests; the default asks `npm view`. */
   readonly published?: (name: string, version: string) => Published;
 }
@@ -60,7 +60,14 @@ function notesPath(repo: string, kind: 'orm' | 'extension', version: string): st
 
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-function checkStatus(status: string, violations: string[]): void {
+/** Parses the `--bands` list: every id is two digits, and at least one is given. */
+export function parseBands(value: string): string[] | undefined {
+  const ids = value.split(',').map((id) => id.trim());
+
+  return ids.every((id) => /^\d{2}$/.test(id)) ? ids : undefined;
+}
+
+function checkStatus(status: string, bands: readonly string[], violations: string[]): void {
   if (!existsSync(status)) {
     violations.push(`status table ${status} does not exist`);
 
@@ -74,7 +81,7 @@ function checkStatus(status: string, violations: string[]): void {
     if (!progress) continue;
     rows.set(cells[1]!, { done: Number(progress[1]), total: Number(progress[2]), state: cells[4]!.toLowerCase() });
   }
-  for (const id of REQUIRED_ROWS) {
+  for (const id of bands) {
     const row = rows.get(id);
     if (!row) violations.push(`status row ${id} is missing`);
     else if (!row.total || row.done !== row.total || row.state !== 'done') {
@@ -112,24 +119,26 @@ function checkNotes(repo: string, kind: 'orm' | 'extension', version: string, vi
 }
 
 export function checkHandoff(options: HandoffOptions): string[] {
-  const { repo, version, extVersion } = options;
+  const { repo, version, extVersion, bands } = options;
   const violations: string[] = [];
   const published = options.published ?? npmPublished;
-  for (const [flag, value] of [
-    ['--version', version],
-    ['--ext-version', extVersion],
-  ] as const) {
-    if (!VERSION.test(value)) violations.push(`${flag} ${value} is not a version like 1.2.3`);
+  const versions: (readonly [string, string | undefined])[] = [['--version', version]];
+  if (extVersion !== undefined) versions.push(['--ext-version', extVersion]);
+  for (const [flag, value] of versions) {
+    if (!VERSION.test(value!)) violations.push(`${flag} ${value} is not a version like 1.2.3`);
   }
+  if (!bands.length || !bands.every((id) => /^\d{2}$/.test(id))) violations.push('--bands needs ids of two digits');
   if (violations.length) return violations;
 
-  checkStatus(options.status, violations);
+  checkStatus(options.status, bands, violations);
   checkPackage(repo, 'apps/orm/package.json', 'orm', version, violations);
-  checkPackage(repo, 'apps/vscode-extension/package.json', 'extension', extVersion, violations);
+  if (extVersion !== undefined) {
+    checkPackage(repo, 'apps/vscode-extension/package.json', 'extension', extVersion, violations);
+  }
   checkNotes(repo, 'orm', version, violations);
-  checkNotes(repo, 'extension', extVersion, violations);
+  if (extVersion !== undefined) checkNotes(repo, 'extension', extVersion, violations);
 
-  for (const tag of [`orm-v${version}`, `ext-v${extVersion}`]) {
+  for (const tag of extVersion === undefined ? [`orm-v${version}`] : [`orm-v${version}`, `ext-v${extVersion}`]) {
     if (git(repo, ['tag', '-l', tag]).out === tag) violations.push(`tag ${tag} already exists locally`);
   }
   const answer = published('cerial', version);
@@ -140,36 +149,50 @@ export function checkHandoff(options: HandoffOptions): string[] {
 }
 
 /** What the maintainer runs next. Printed, never executed here. */
-export function runbook(version: string, extVersion: string): string[] {
+export function runbook(version: string, extVersion?: string): string[] {
+  const tags = extVersion === undefined ? `orm-v${version}` : `orm-v${version} and ext-v${extVersion}`;
+
   return [
     'ready: nothing has been tagged, pushed or published. The maintainer runs, in order:',
     '  1. open the pull request from the release branch into dev and wait for CI to pass on its head',
-    `  2. tag orm-v${version} and ext-v${extVersion} on the commit CI passed on`,
+    `  2. tag ${tags} on the commit CI passed on`,
     '  3. push the tags; the release workflows publish from them',
   ];
 }
 
 function usage(message: string): never {
-  process.stderr.write(`${message}\nusage: check-handoff.ts <status> --version <orm> --ext-version <extension>\n`);
+  process.stderr.write(
+    `${message}\nusage: check-handoff.ts <status> --version <orm> --bands <id,id> [--ext-version <extension>]\n`,
+  );
   process.exit(2);
 }
 
-function flag(args: string[], name: string): string {
+function flag(args: string[], name: string): string | undefined {
   const index = args.indexOf(name);
-  const value = index >= 0 ? args[index + 1] : undefined;
+  if (index < 0) return undefined;
+  const value = args[index + 1];
   if (!value || value.startsWith('--')) usage(`${name} needs a value`);
+
+  return value;
+}
+
+function requiredFlag(args: string[], name: string): string {
+  const value = flag(args, name);
+  if (value === undefined) usage(`${name} needs a value`);
 
   return value;
 }
 
 function main(): void {
   const args = process.argv.slice(2);
-  const version = flag(args, '--version');
+  const version = requiredFlag(args, '--version');
   const extVersion = flag(args, '--ext-version');
+  const bands = parseBands(requiredFlag(args, '--bands'));
+  if (!bands) usage('--bands needs ids of two digits, like 01,02');
   const status = args.find((arg, i) => !arg.startsWith('--') && !args[i - 1]?.startsWith('--'));
   if (!status) usage('no status table given');
   const repo = git(process.cwd(), ['rev-parse', '--show-toplevel']).out || process.cwd();
-  const violations = checkHandoff({ repo, status: resolve(status), version, extVersion });
+  const violations = checkHandoff({ repo, status: resolve(status), version, bands, extVersion });
   for (const line of violations) process.stdout.write(`${line}\n`);
   if (!violations.length) for (const line of runbook(version, extVersion)) process.stdout.write(`${line}\n`);
   process.exit(violations.length ? 1 : 0);
