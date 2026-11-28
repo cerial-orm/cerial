@@ -11,7 +11,7 @@ import {
 
 suite('Diagnostics Coverage E2E', () => {
   suiteSetup(async function () {
-    this.timeout(60000);
+    this.timeout(5000);
     await waitForExtensionActivation();
     await waitForServerReady();
   });

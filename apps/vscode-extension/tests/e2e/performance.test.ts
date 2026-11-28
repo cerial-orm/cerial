@@ -34,7 +34,7 @@ const FORMATTING_BUDGET_MS = 2000;
 
 suite('Performance E2E', () => {
   suiteSetup(async function () {
-    this.timeout(60000);
+    this.timeout(5000);
     await waitForExtensionActivation();
     await waitForServerReady();
     // Close all editors to start from a clean state for timing tests

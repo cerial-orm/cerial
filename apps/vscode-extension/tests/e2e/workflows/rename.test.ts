@@ -159,7 +159,7 @@ async function applyRenameManually(
 
 suite('Rename Refactoring Workflows', () => {
   suiteSetup(async function () {
-    this.timeout(60000);
+    this.timeout(5000);
     await waitForExtensionActivation(undefined, 'schema.cerial');
     await waitForServerReady(undefined, 'schema.cerial');
   });

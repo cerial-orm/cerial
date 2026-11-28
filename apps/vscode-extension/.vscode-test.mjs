@@ -11,7 +11,7 @@ export default defineConfig([
     label: 'e2eTests',
     files: 'out/tests/e2e/*.test.js',
     workspaceFolder: './tests/fixtures/workspace',
-    mocha: { timeout: 60000 },
+    mocha: { timeout: 40000 },
   },
   {
     label: 'integrationConvention',
@@ -59,6 +59,6 @@ export default defineConfig([
     label: 'e2eWorkflows',
     files: 'out/tests/e2e/workflows/*.test.js',
     workspaceFolder: './tests/fixtures/workspace-e2e-workflows',
-    mocha: { timeout: 60000 },
+    mocha: { timeout: 15000 },
   },
 ]);
