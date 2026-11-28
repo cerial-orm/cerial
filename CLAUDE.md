@@ -78,7 +78,7 @@ docker compose up -d surrealdb     # from the repo root
 docker compose down                # when finished
 ```
 
-The committed `docker-compose.yml` pins `surrealdb/surrealdb:v4.0.0` with the
+The committed `docker-compose.yml` pins `surrealdb/surrealdb:v4.0.1` with the
 `memory` backend, matching what CI tests against. Any SurrealDB answering on 8000
 works just as well, so an instance you already run is fine.
 
