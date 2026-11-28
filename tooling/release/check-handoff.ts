@@ -2,7 +2,7 @@
 // to cut the release, and while a tag or a published version already exists. It verifies readiness and prints
 // the commands the maintainer runs; it never tags, pushes or publishes.
 //
-//   bun run tooling/release/check-handoff.ts <status> --version <orm> --bands <id,id> [--ext-version <extension>]
+//   bun run tooling/release/check-handoff.ts <status> --version <orm> --bands <id,id> --review <path> [--ext-version <extension>]
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -148,21 +148,33 @@ export function checkHandoff(options: HandoffOptions): string[] {
   return violations;
 }
 
+export interface RunbookOptions {
+  readonly version: string;
+  /** The review document the first step re-checks at the release commit. */
+  readonly review: string;
+  /** The release commit the gate judged: the hand-off is only valid for this SHA. */
+  readonly sha: string;
+  readonly extVersion?: string;
+}
+
 /** What the maintainer runs next. Printed, never executed here. */
-export function runbook(version: string, extVersion?: string): string[] {
+export function runbook({ version, review, sha, extVersion }: RunbookOptions): string[] {
   const tags = extVersion === undefined ? `orm-v${version}` : `orm-v${version} and ext-v${extVersion}`;
+  const workflows = extVersion === undefined ? 'orm-ci.yml' : 'orm-ci.yml and extension-ci.yml';
 
   return [
     'ready: nothing has been tagged, pushed or published. The maintainer runs, in order:',
-    '  1. open the pull request from the release branch into dev and wait for CI to pass on its head',
-    `  2. tag ${tags} on the commit CI passed on`,
-    '  3. push the tags; the release workflows publish from them',
+    `  1. S=${sha}; git checkout "$S"; bun run tooling/release/check-review.ts ${review} --final (it must exit 0: it ties S to the reviewed head)`,
+    `  2. git push origin "${'$'}{S}:refs/heads/${version}" "${'$'}{S}:refs/heads/main" (never dev here: a push to dev deploys the docs, which would publish the security text before npm has the fix)`,
+    `  3. wait until every run from gh run list --workflow <${workflows}> --commit "$S" --json status,conclusion is completed and success, without a branch filter: the release workflow takes the newest run for the SHA on any branch`,
+    `  4. tag ${tags} at "$S", push the tags, approve the npm-publish environment run`,
+    `  5. once npm view cerial@${version} version prints ${version}: git push origin "${'$'}{S}:refs/heads/dev"`,
   ];
 }
 
 function usage(message: string): never {
   process.stderr.write(
-    `${message}\nusage: check-handoff.ts <status> --version <orm> --bands <id,id> [--ext-version <extension>]\n`,
+    `${message}\nusage: check-handoff.ts <status> --version <orm> --bands <id,id> --review <path> [--ext-version <extension>]\n`,
   );
   process.exit(2);
 }
@@ -189,12 +201,16 @@ function main(): void {
   const extVersion = flag(args, '--ext-version');
   const bands = parseBands(requiredFlag(args, '--bands'));
   if (!bands) usage('--bands needs ids of two digits, like 01,02');
+  const review = requiredFlag(args, '--review');
   const status = args.find((arg, i) => !arg.startsWith('--') && !args[i - 1]?.startsWith('--'));
   if (!status) usage('no status table given');
   const repo = git(process.cwd(), ['rev-parse', '--show-toplevel']).out || process.cwd();
   const violations = checkHandoff({ repo, status: resolve(status), version, bands, extVersion });
   for (const line of violations) process.stdout.write(`${line}\n`);
-  if (!violations.length) for (const line of runbook(version, extVersion)) process.stdout.write(`${line}\n`);
+  if (!violations.length) {
+    const sha = git(repo, ['rev-parse', 'HEAD']).out;
+    for (const line of runbook({ version, review, sha, extVersion })) process.stdout.write(`${line}\n`);
+  }
   process.exit(violations.length ? 1 : 0);
 }
 

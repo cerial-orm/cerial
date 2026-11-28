@@ -13,6 +13,7 @@ const CHECK = join(import.meta.dir, 'check-handoff.ts');
 const ORM_NOTES = 'apps/docs/content/docs/releases/orm/0/3.mdx';
 const EXT_NOTES = 'apps/docs/content/docs/releases/extension/0/2.mdx';
 const REQUIRED_ROWS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '13'] as const;
+const RUNBOOK = { version: '0.3.1', review: 'review.md', sha: 'abc123' } as const;
 const NOT_PUBLISHED = (): Published => 'no';
 
 function statusTable(overrides: Record<string, string> = {}): string {
@@ -62,12 +63,38 @@ describe('check-handoff', () => {
   });
 
   test('the runbook prints commands and runs none', () => {
-    expect(runbook('0.3.0', '0.2.0').join('\n')).toContain('orm-v0.3.0');
+    expect(runbook({ ...RUNBOOK, version: '0.3.0' }).join('\n')).toContain('orm-v0.3.0');
   });
 
   test('the runbook names the extension tag only when there is an extension', () => {
-    expect(runbook('0.3.1').join('\n')).not.toContain('ext-v');
-    expect(runbook('0.3.1', '0.2.1').join('\n')).toContain('ext-v0.2.1');
+    expect(runbook({ ...RUNBOOK }).join('\n')).not.toContain('ext-v');
+    expect(runbook({ ...RUNBOOK, extVersion: '0.2.1' }).join('\n')).toContain('ext-v0.2.1');
+  });
+
+  test('the runbook orders the review check, the push, the CI wait, the tag and dev last', () => {
+    const steps = runbook(RUNBOOK).slice(1);
+    const at = (needle: string): number => steps.findIndex((line) => line.includes(needle));
+    expect(steps).toHaveLength(5);
+    expect(at('check-review.ts review.md --final')).toBe(0);
+    expect(at('git push origin')).toBe(1);
+    expect(at('gh run list --workflow')).toBe(2);
+    expect(at('tag orm-v0.3.1')).toBe(3);
+    expect(at('refs/heads/dev')).toBe(4);
+  });
+
+  test('the runbook quotes its refspecs and never pushes dev before the CI wait', () => {
+    const steps = runbook(RUNBOOK).slice(1);
+    expect(steps[1]).toContain(`"\${S}:refs/heads/0.3.1" "\${S}:refs/heads/main"`);
+    expect(steps[1]).not.toMatch(/refs\/heads\/dev/);
+    expect(steps[2]).toContain('--commit "$S"');
+    expect(steps[2]).not.toContain('--branch');
+    expect(steps[4]).toContain(`"\${S}:refs/heads/dev"`);
+    expect(steps.slice(0, 4).join('\n')).not.toMatch(/refs\/heads\/dev/);
+  });
+
+  test('the extension CI is awaited only when there is an extension', () => {
+    expect(runbook(RUNBOOK)[3]).not.toContain('extension-ci.yml');
+    expect(runbook({ ...RUNBOOK, extVersion: '0.2.1' })[3]).toContain('extension-ci.yml');
   });
 
   test('a malformed version is refused', () => {
@@ -221,12 +248,15 @@ describe('check-handoff', () => {
     const f = fixture();
     const run2 = (...args: string[]) =>
       spawnSync(process.execPath, [CHECK, f.status, ...args], { cwd: f.dir, encoding: 'utf8' });
-    const bad = run2('--version', '0.3.0', '--bands', '1');
+    const bad = run2('--version', '0.3.0', '--bands', '1', '--review', 'r.md');
     expect(bad.status).toBe(2);
     expect(bad.stderr).toContain('--bands');
     expect(run2('--version', '0.3.0').status).toBe(2);
+    const noReview = run2('--version', '0.3.0', '--bands', '01');
+    expect(noReview.status).toBe(2);
+    expect(noReview.stderr).toContain('--review');
     // 0.3.0 is on the registry, so the run is refused, but not for its bands.
-    expect(run2('--version', '0.3.0', '--bands', '01,02').stdout).not.toContain('status row');
+    expect(run2('--version', '0.3.0', '--bands', '01,02', '--review', 'r.md').stdout).not.toContain('status row');
   });
 
   test('the command line exits 2 without a version and 1 on a refusal', () => {
@@ -235,7 +265,7 @@ describe('check-handoff', () => {
     expect(missing.status).toBe(2);
     const refused = spawnSync(
       process.execPath,
-      [CHECK, f.status, '--version', '9.9.9', '--bands', '01', '--ext-version', '0.2.0'],
+      [CHECK, f.status, '--version', '9.9.9', '--bands', '01', '--review', 'r.md', '--ext-version', '0.2.0'],
       {
         cwd: f.dir,
         encoding: 'utf8',

@@ -291,9 +291,19 @@ Neither is automated and both are easy to forget.
    tag, so a finding can still change what ships. Do not skip it and do not leave it
    until after tagging
 5. Commit: `chore(orm): release v0.1.0` or `chore(extension): release v0.1.0`
-6. Merge `dev` to `main` and push
-7. Create and push tag: `git tag orm-v0.1.0 && git push origin orm-v0.1.0`
-8. GitHub Actions automatically: runs tests, publishes to npm/marketplace, creates GitHub Release linking to docs page
+6. Set `S` to the release commit, `git checkout "$S"`, and run
+   `bun run tooling/release/check-review.ts <review> --final`; it must exit 0, which ties `S` to the reviewed head
+7. Push the release branch and `main` only, quoted for zsh:
+   `git push origin "${S}:refs/heads/<version>" "${S}:refs/heads/main"`. Never `dev` here: a push to `dev` runs
+   `docs-deploy.yml`, which would publish the release notes (and a `### Security` entry) before npm has the fix
+8. Wait until every run from `gh run list --workflow orm-ci.yml --commit "$S" --json status,conclusion` is
+   `completed` and `success`, with no `--branch` filter, because `orm-release.yml` takes the newest ORM CI run
+   for the SHA on any branch (`extension-ci.yml` likewise for an extension release)
+9. Create and push tag at `S`: `git tag orm-v0.1.0 "$S" && git push origin orm-v0.1.0`, then approve the
+   `npm-publish` environment run
+10. GitHub Actions automatically: runs tests, publishes to npm/marketplace, creates GitHub Release linking to docs page
+11. Once `npm view cerial@<version> version` prints the version, fast-forward `dev`:
+    `git push origin "${S}:refs/heads/dev"`
 
 **GitHub Actions Workflows:**
 | Workflow | Trigger | What it does |
