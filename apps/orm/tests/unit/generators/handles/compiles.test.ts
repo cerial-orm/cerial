@@ -73,7 +73,7 @@ export const C = object('C', { extra: f.int() }, { extends: Address });
 export const roles = [Role, Level, Point.pick('x', 1)];
 `);
     expect(code, out).toBe(0);
-  }, 120_000);
+  }, 15_000);
 
   it('rejects a pick of a member the handle does not list, so the check above is real', async () => {
     const { code, out } = await check(`
@@ -84,5 +84,5 @@ export const A = model('A', { extra: f.int() }, { extends: Base.pick('nope') });
 `);
     expect(code).not.toBe(0);
     expect(out).toContain('nope');
-  }, 120_000);
+  }, 15_000);
 });

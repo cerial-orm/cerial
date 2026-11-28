@@ -38,7 +38,7 @@ beforeAll(async () => {
   dist = (await import(resolve(root, 'dist/index.mjs'))) as DistModule;
   distValidator = (await import(resolve(root, 'dist/cli/config/validator.mjs'))) as DistValidator;
   cjs = require(resolve(root, 'dist/index.cjs')) as DistModule;
-}, 120_000);
+});
 
 describe('the package entry', () => {
   test('exports every class and the code table', () => {

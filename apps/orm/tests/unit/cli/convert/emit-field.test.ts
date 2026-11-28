@@ -837,5 +837,5 @@ describe('the emitted chains type-check', () => {
 
     expect(lines.length).toBeGreaterThan(0);
     expect(lines.every((line) => line.includes('bad.ts'))).toBe(true);
-  }, 240000);
+  }, 15_000);
 });

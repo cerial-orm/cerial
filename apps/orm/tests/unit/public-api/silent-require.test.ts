@@ -28,7 +28,7 @@ beforeAll(() => {
   if (existsSync(resolve(root, 'dist/index.cjs'))) return;
   const build = Bun.spawnSync(['bun', 'run', 'build'], { cwd: root, stdout: 'pipe', stderr: 'pipe' });
   if (build.exitCode !== 0) throw new Error(`bun run build failed:\n${build.stderr.toString()}`);
-}, 120_000);
+}, 10_000);
 
 describe('require of every CJS entry', () => {
   test('the exports map has CJS entries to check', () => {

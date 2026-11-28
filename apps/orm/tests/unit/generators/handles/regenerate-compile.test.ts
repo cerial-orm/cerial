@@ -32,7 +32,7 @@ describe('a field removed from a .cerial model', () => {
     const after = await typecheckProject(dir);
     expect(after.code).not.toBe(0);
     expect(after.out).toContain('"title"');
-  }, 120_000);
+  }, 15_000);
 
   it('leaves the pick list compiling while the field is still declared', async () => {
     const dir = await scratchProject();
@@ -45,5 +45,5 @@ describe('a field removed from a .cerial model', () => {
     expect(await syncHandles(dir, parseSchema(other))).toBe('written');
     const result = await typecheckProject(dir);
     expect(result.code, result.out).toBe(0);
-  }, 120_000);
+  }, 15_000);
 });
