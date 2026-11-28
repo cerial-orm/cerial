@@ -240,6 +240,18 @@ describe('schema setup in an end-to-end file', () => {
     }
   });
 
+  test('the mixed-client runtime spec may migrate its own client', () => {
+    const path = 'apps/orm/tests/e2e/mixed/mixed-client-runtime.test.ts';
+
+    expect(scanE2eSetup(path, 'await client.migrate();')).toEqual([]);
+  });
+
+  test('another spec in the mixed folder is still refused a migrate call', () => {
+    const path = 'apps/orm/tests/e2e/mixed/other.test.ts';
+
+    expect(rules(scanE2eSetup(path, 'await client.migrate();'))).toEqual(['e2e-setup.migrate']);
+  });
+
   test('only the lines the caller names are read', () => {
     const content = 'await client.migrate();\nfine;\nawait client.migrate();';
 

@@ -308,6 +308,8 @@ const E2E_SETUP_EXEMPT_PATHS: readonly string[] = [
   'apps/orm/tests/e2e/multi-schema/runtime-helpers.ts',
   'apps/orm/tests/e2e/multi-schema/runtime.test.ts',
   'apps/orm/tests/e2e/multi-schema/same-model-name.test.ts',
+  // Builds its own client from a TS and `.cerial` fixture whose tables no registry knows, and migrates it itself.
+  'apps/orm/tests/e2e/mixed/mixed-client-runtime.test.ts',
   // The raw-query surface specs exercise graph edges, vector indexes and time-series views, which
   // cannot be declared in a schema, so their `rawsf_` tables are invisible to the registry and to
   // every other file. Each spec defines and removes its own tables and races nothing. Other specs
