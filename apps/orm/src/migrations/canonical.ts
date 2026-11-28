@@ -51,6 +51,20 @@ const TUPLE = /^\[([\s\S]*)\]$/;
 // The server writes a float literal type with its `f` suffix (`0.5f`), which the emitted type does not carry.
 const FLOAT_LITERAL = /^(-?\d+(?:\.\d+)?)f$/;
 const OBJECT_LITERAL = /^\{([\s\S]*)\}$/;
+// One complete string literal in either quote; a backslash escapes the next character
+const STRING_LITERAL = /^(['"])((?:\\[\s\S]|(?!\1)[^\\])*)\1$/;
+
+/**
+ * The server rewrites a string literal on read-back: double quotes when the text holds a `'`, single quotes
+ * otherwise. Both sides are written that way so `'it\\'s'` and `"it's"` compare equal. Other escapes are kept as written.
+ */
+function canonicalString(text: string): string | null {
+  const match = STRING_LITERAL.exec(text);
+  if (!match) return null;
+  const raw = match[2]!.replace(/\\(['"])|\\[\s\S]/g, (all, quote?: string) => quote ?? all);
+
+  return raw.includes("'") ? `"${raw.replace(/"/g, '\\"')}"` : `'${raw}'`;
+}
 
 function members(text: string): string[] {
   const result: string[] = [];
@@ -68,7 +82,7 @@ function members(text: string): string[] {
       result.push(`[${elements.join(', ')}]`);
     } else if (OBJECT_LITERAL.test(member)) {
       result.push(canonicalObjectLiteral(OBJECT_LITERAL.exec(member)![1]!));
-    } else result.push(member.replace(FLOAT_LITERAL, '$1'));
+    } else result.push(canonicalString(member) ?? member.replace(FLOAT_LITERAL, '$1'));
   }
 
   return result;
@@ -121,11 +135,10 @@ function hasOuterParens(text: string): boolean {
 
 const QUOTED_FUNCTION_NAMESPACE = /`([A-Za-z_]\w*)`(?=::)/g;
 const ANY_CLOSURE_PARAMETER = /(\$\w+)\s*:\s*any(?=\s*[,|])/g;
-const SIMPLE_DOUBLE_QUOTED = /^"([^"'\\]*)"$/;
 
 /**
  * One form for a DEFAULT, VALUE or ASSERT expression: outer parentheses stripped, a numeric `f` suffix
- * dropped, a plain double-quoted string written with single quotes, backticks around a function namespace
+ * dropped, a string literal written in the server's quoting, backticks around a function namespace
  * and an `: any` closure parameter type removed. Anything with unbalanced
  * brackets or quotes is returned unchanged.
  */
@@ -139,10 +152,8 @@ export function canonicalExpression(expression: string): string {
 
   const float = FLOAT_LITERAL.exec(text);
   if (float) return float[1]!;
-  const quoted = SIMPLE_DOUBLE_QUOTED.exec(text);
-  if (quoted) return `'${quoted[1]}'`;
 
-  return text;
+  return canonicalString(text) ?? text;
 }
 
 export interface FieldInput {
