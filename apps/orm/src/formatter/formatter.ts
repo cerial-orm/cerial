@@ -182,6 +182,89 @@ function findTrailingCommentIndex(line: string, marker: string): number {
   return -1;
 }
 
+/** Keys that describe where a node sits in the text, not what it means. */
+const POSITION_KEYS = new Set(['range', 'position', 'origin', 'source']);
+
+interface MeaningDrift {
+  message: string;
+  line: number;
+}
+
+/** Decorators by name, keeping the written order of repeats; any other value is returned as it is. */
+function sortDecorators(value: unknown): unknown {
+  if (!Array.isArray(value)) return value;
+
+  return [...value].sort((x, y) => String(x?.type).localeCompare(String(y?.type)));
+}
+
+/** First path at which two parsed values differ, with the line of the nearest enclosing node. */
+function firstDifference(a: unknown, b: unknown, path: string, line: number): MeaningDrift | undefined {
+  if (Object.is(a, b)) return undefined;
+
+  const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+
+  if (!isObj(a) || !isObj(b) || Array.isArray(a) !== Array.isArray(b)) {
+    return { message: `${path || 'schema'} changes`, line };
+  }
+
+  const range = a['range'] as SourceRange | undefined;
+  const here = range?.start.line ?? line;
+
+  if (Array.isArray(a)) {
+    const other = b as unknown as unknown[];
+    const length = Math.max(a.length, other.length);
+
+    for (let i = 0; i < length; i++) {
+      const child = a[i] as { name?: unknown } | undefined;
+      const label = typeof child?.name === 'string' ? child.name : String(i);
+      const found = firstDifference(a[i], other[i], `${path} ${label}`.trim(), here);
+
+      if (found) return found;
+    }
+
+    return undefined;
+  }
+
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+
+  for (const key of keys) {
+    if (POSITION_KEYS.has(key)) continue;
+
+    // The printer orders decorators canonically, so only the set of decorators carries meaning.
+    const found = firstDifference(
+      key === 'decorators' ? sortDecorators(a[key]) : a[key],
+      key === 'decorators' ? sortDecorators(b[key]) : b[key],
+      path ? `${path}.${key}` : key,
+      here,
+    );
+
+    if (found) return found;
+  }
+
+  return undefined;
+}
+
+/**
+ * Parse the formatted text and compare it with the input's parse, ignoring positions and comments.
+ * Returns the first differing construct, or undefined when the meaning is the same.
+ */
+function findMeaningDrift(ast: SchemaAST, formatted: string): MeaningDrift | undefined {
+  const { ast: after, errors } = parse(formatted);
+
+  if (errors.length) {
+    return { message: `Formatting would make the file invalid: ${errors[0]!.message}`, line: errors[0]!.position.line };
+  }
+
+  const found = firstDifference(ast, after, '', 1);
+
+  if (!found) return undefined;
+
+  return {
+    message: `Formatting would change what the file means (${found.message}); the file was left as it is`,
+    line: found.line,
+  };
+}
+
 /**
  * Format a .cerial schema source string.
  *
@@ -221,6 +304,12 @@ export function formatCerialSource(source: string, options?: FormatOptions): For
   const layout = buildSourceLayout(tokens);
 
   const formatted = printSchema(ast, { ...options, comments, layout });
+
+  // The parser and the tokenizer read comments and quotes by different rules, so text the printer was
+  // given can come back meaning something else. Refuse it rather than write a different schema.
+  const drift = findMeaningDrift(ast, formatted);
+
+  if (drift) return { error: { message: drift.message, line: drift.line, column: 0 } };
 
   return { formatted, changed: formatted !== source };
 }
