@@ -90,5 +90,19 @@ describe('string-utils', () => {
       expect(removeComments("'it\\' // x")).toBe("'it\\' ");
       expect(removeComments("'it\\'s' // x")).toBe("'it\\'s' // x");
     });
+
+    test('keeps a block comment marker inside quotes and strips only the real comment', () => {
+      expect(removeComments("a String @default('/* x */') /* note */")).toBe("a String @default('/* x */') ");
+      expect(removeComments('a String @default("a/*b") /* note */')).toBe('a String @default("a/*b") ');
+      expect(removeComments("a String @default('a*/b') /* note */")).toBe("a String @default('a*/b') ");
+      expect(removeComments("a String @default('//') /* note */")).toBe("a String @default('//') ");
+      expect(removeComments("a String @default('/*') /* note */ b")).toBe("a String @default('/*')  b");
+      expect(removeComments("'x /* y */' | 'z'")).toBe("'x /* y */' | 'z'");
+    });
+
+    test('a block comment holding a quote does not open a string', () => {
+      expect(removeComments("a /* it's */ b")).toBe('a  b');
+      expect(removeComments("a /* it's */ b // c")).toBe('a  b ');
+    });
   });
 });

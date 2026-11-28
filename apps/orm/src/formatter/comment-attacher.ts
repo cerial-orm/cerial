@@ -19,6 +19,8 @@ import type { CerialToken, SchemaAST } from '../types';
  * - `'field:BlockName.fieldName'` — field-level comments
  * - `'directive:ModelName.@@name'` — directive-level comments
  * - `'close:<block key>'` — the comment after a block's closing `}`, kept in `trailing`
+ * - `'end:<block key>'` — comments after a block's last child, before its closing `}`, kept in `leading`
+ * - `'enumValue:Name.Value'` — comments on an enum value
  * - `'between:N'` — orphan comments that can't be attached to any node
  */
 export type CommentMap = Map<string, { leading: CerialToken[]; trailing: CerialToken[] }>;
@@ -43,8 +45,31 @@ function getOrCreate(map: CommentMap, key: string): { leading: CerialToken[]; tr
   return entry;
 }
 
+/**
+ * The line of each value of an enum, read from its tokens: the AST keeps the values, not where they sit.
+ * Undefined when the tokens do not account for every value, so the comments fall back to the block.
+ */
+function enumValueChildren(
+  name: string,
+  values: string[],
+  startLine: number,
+  endLine: number,
+  tokens: CerialToken[],
+): { key: string; line: number }[] | undefined {
+  const inBody = tokens.filter((t) => t.position.line >= startLine && t.position.line <= endLine);
+  const open = inBody.findIndex((t) => t.type === 'punctuation' && t.value === '{');
+  if (open === -1) return undefined;
+
+  const found = inBody
+    .slice(open + 1)
+    .filter((t) => !['whitespace', 'newline', 'comment'].includes(t.type) && t.type !== 'punctuation');
+  if (found.length !== values.length) return undefined;
+
+  return values.map((v, i) => ({ key: `enumValue:${name}.${v}`, line: found[i]!.position.line }));
+}
+
 /** Collect all block-level AST nodes sorted by start line */
-function collectBlocks(ast: SchemaAST): BlockNode[] {
+function collectBlocks(ast: SchemaAST, tokens: CerialToken[]): BlockNode[] {
   const blocks: BlockNode[] = [];
 
   for (const m of ast.models) {
@@ -62,7 +87,7 @@ function collectBlocks(ast: SchemaAST): BlockNode[] {
       key: `model:${m.name}`,
       startLine: m.range.start.line,
       endLine: m.range.end.line,
-      children: children.length ? children : undefined,
+      children,
     });
   }
 
@@ -76,7 +101,7 @@ function collectBlocks(ast: SchemaAST): BlockNode[] {
       key: `object:${o.name}`,
       startLine: o.range.start.line,
       endLine: o.range.end.line,
-      children: children.length ? children : undefined,
+      children,
     });
   }
 
@@ -85,6 +110,7 @@ function collectBlocks(ast: SchemaAST): BlockNode[] {
       key: `enum:${e.name}`,
       startLine: e.range.start.line,
       endLine: e.range.end.line,
+      children: enumValueChildren(e.name, e.values, e.range.start.line, e.range.end.line, tokens),
     });
   }
 
@@ -143,7 +169,7 @@ export function attachComments(tokens: CerialToken[], ast: SchemaAST): CommentMa
 
   if (!comments.length) return map;
 
-  const blocks = collectBlocks(ast);
+  const blocks = collectBlocks(ast, tokens);
 
   // No AST nodes — all comments go to 'top'
   if (!blocks.length) {
@@ -211,6 +237,11 @@ export function formatCloseComment(comments: CommentMap, blockKey: string): stri
   return entry?.trailing.length ? ` ${entry.trailing.map((c) => c.value).join(' ')}` : '';
 }
 
+/** The lines to print before a block's closing brace for the comments that sat after its last child */
+export function formatEndComments(comments: CommentMap, blockKey: string, indent: string): string[] {
+  return (comments.get(`end:${blockKey}`)?.leading ?? []).map((c) => `${indent}${c.value}`);
+}
+
 /** Find which block contains the given line */
 function findContainingBlock(blocks: BlockNode[], line: number): BlockNode | undefined {
   return blocks.find((b) => line >= b.startLine && line <= b.endLine);
@@ -228,8 +259,8 @@ function attachToBlock(map: CommentMap, block: BlockNode, comment: CerialToken, 
     return;
   }
 
-  if (block.children?.length) {
-    // Block has field/directive children — try to attach to nearest child
+  if (block.children) {
+    // Block has field/directive/value children — try to attach to nearest child
 
     // Same line as block declaration → trailing on block
     if (commentLine === block.startLine) {
@@ -254,13 +285,13 @@ function attachToBlock(map: CommentMap, block: BlockNode, comment: CerialToken, 
       return;
     }
 
-    // After all children (before closing brace) → trailing on block
-    getOrCreate(map, block.key).trailing.push(comment);
+    // After all children (before closing brace) → kept on the line before the closing brace
+    getOrCreate(map, `end:${block.key}`).leading.push(comment);
 
     return;
   }
 
-  // No field-level granularity (enums, literals, tuples)
+  // No child-level granularity (literals, tuples, or an enum whose values could not be located)
   if (commentLine === block.startLine) {
     getOrCreate(map, block.key).trailing.push(comment);
   } else {

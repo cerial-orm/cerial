@@ -35,6 +35,10 @@ const HOSTILE = [
   { label: 'parenthesised word', schema: '(x)', value: '(x)' },
   { label: 'line comment marker', schema: 'a // b', value: 'a // b' },
   { label: 'url', schema: 'http://x', value: 'http://x' },
+  { label: 'block comment in quotes', schema: '/* x */', value: '/* x */' },
+  { label: 'block comment opener', schema: 'a/*b', value: 'a/*b' },
+  { label: 'block comment closer', schema: 'a*/b', value: 'a*/b' },
+  { label: 'block comment after text', schema: 'x /* y */', value: 'x /* y */' },
   { label: 'line separator', schema: 'a\u2028b', value: 'a\u2028b' },
   { label: 'paragraph separator', schema: 'a\u2029b', value: 'a\u2029b' },
 ];
@@ -47,7 +51,9 @@ const fieldName = (i: number) => `f${i}`;
 const quoted = (schema: string) => (schema.includes('"') ? `'${schema}'` : `"${schema}"`);
 
 const buildSchema = () => {
-  const defaults = HOSTILE.map((h, i) => `  ${fieldName(i)} String @default(${quoted(h.schema)})`).join('\n');
+  const defaults = HOSTILE.map((h, i) => `  ${fieldName(i)} String @default(${quoted(h.schema)}) /* note */`).join(
+    '\n',
+  );
   const variants = HOSTILE.map((h) => quoted(h.schema)).join(', ');
 
   return `literal Hostile { ${variants} }

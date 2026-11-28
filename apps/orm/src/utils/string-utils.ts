@@ -55,7 +55,10 @@ export function normalizeWhitespace(str: string): string {
   return str.trim().replace(/\s+/g, ' ');
 }
 
-/** Remove comments from a line (supports // and # comments, respects quoted strings) */
+/**
+ * Remove comments from a line (supports //, # and slash-star block comments, respects quoted strings).
+ * A block comment that closes on the line is cut out and the rest is kept; one left open runs to the end.
+ */
 export function removeComments(line: string): string {
   let inSingleQuote = false;
   let inDoubleQuote = false;
@@ -81,6 +84,13 @@ export function removeComments(line: string): string {
     // Check for # comment
     if (ch === '#') {
       return line.slice(0, i);
+    }
+    // Check for block comment
+    if (ch === '/' && line[i + 1] === '*') {
+      const close = line.indexOf('*/', i + 2);
+      if (close === -1) return line.slice(0, i);
+
+      return line.slice(0, i) + removeComments(line.slice(close + 2));
     }
   }
 

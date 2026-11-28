@@ -264,7 +264,7 @@ describe('attachComments', () => {
   });
 
   describe('comment after all children in block', () => {
-    it('should attach comment after last field as trailing on block', () => {
+    it('should attach comment after last field to the end of the block', () => {
       const src = 'model User {\n  id Record @id\n  # TODO: add more fields\n}';
       const tokens = tokenize(src);
       const { ast } = parse(src);
@@ -274,8 +274,9 @@ describe('attachComments', () => {
       // The field is on line 2, comment on line 3, closing brace on line 4
       // Comment is inside the block but after all children
       // Should go to trailing of the block or leading of the last field...
-      // Since comment line > last field line, it goes after all children → block trailing
-      expect(getTrailing(map, 'model:User')).toEqual(['# TODO: add more fields']);
+      // Since comment line > last field line, it is kept before the closing brace, not on the opening line
+      expect(getLeading(map, 'end:model:User')).toEqual(['# TODO: add more fields']);
+      expect(getTrailing(map, 'model:User')).toEqual([]);
     });
   });
 

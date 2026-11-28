@@ -16,7 +16,7 @@ import type {
 } from '../types';
 import { SIZED_NUMBER_TYPES } from '../parser/types/field-types/sized-number-parser';
 import type { CommentMap } from './comment-attacher';
-import { formatCloseComment } from './comment-attacher';
+import { formatCloseComment, formatEndComments } from './comment-attacher';
 import type { SourceLayout } from './layout';
 import type { FormatConfig } from './types';
 
@@ -217,8 +217,36 @@ export function printEnum(
 ): string {
   const leading = formatLeadingComments(comments, `enum:${node.name}`);
   const items = node.values;
-  const singleLine = shouldBeSingleLine(config, node, layout);
   const extendsClause = buildInlineExtendsClause(node.extends, node.extendsFilter);
+  const indent = getIndent(config);
+  const blockKey = `enum:${node.name}`;
+  const openComment = comments.get(blockKey)?.trailing[0]?.value;
+  const hasInnerComments =
+    openComment !== undefined ||
+    formatEndComments(comments, blockKey, indent).length > 0 ||
+    items.some((v) => {
+      const entry = comments.get(`enumValue:${node.name}.${v}`);
+
+      return entry?.leading.length || entry?.trailing.length;
+    });
+
+  // A comment inside the body has no place on a single line, so it keeps the block multi-line
+  if (hasInnerComments) {
+    const lines = [`enum ${node.name}${extendsClause} {${openComment ? ` ${openComment}` : ''}`];
+    items.forEach((v, i) => {
+      const entry = comments.get(`enumValue:${node.name}.${v}`);
+      for (const c of entry?.leading ?? []) lines.push(`${indent}${c.value}`);
+      const comma = i < items.length - 1 || config.trailingComma ? ',' : '';
+      const trailing = entry?.trailing[0] ? ` ${entry.trailing[0].value}` : '';
+      lines.push(`${indent}${v}${comma}${trailing}`);
+    });
+    lines.push(...formatEndComments(comments, blockKey, indent));
+    lines.push('}');
+
+    return leading + lines.join('\n') + formatCloseComment(comments, blockKey);
+  }
+
+  const singleLine = shouldBeSingleLine(config, node, layout);
 
   let body: string;
   if (singleLine) {
