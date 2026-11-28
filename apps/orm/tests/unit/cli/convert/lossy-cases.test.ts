@@ -849,6 +849,30 @@ describe('rows that refuse or expand, --to ts', () => {
     expect(result.written).toEqual([join(root, 'child-first.schema.ts')]);
   });
 
+  row('array-default', async () => {
+    await project({ 'doc.cerial': "model Doc {\n  id Record @id\n  tags String[] @default(['a', 'b'])\n}\n" });
+
+    const message = await refused(() => toTs());
+
+    expect(message).toContain('model Doc');
+    expect(message).toContain("field 'tags'");
+    expect(message).toContain('array-default');
+  });
+
+  it('array-default leaves a scalar default alone, written as one string', async () => {
+    await project({
+      'doc.cerial':
+        "model Doc {\n  id Record @id\n  note String @default('a, b')\n  bracketed String @default('[x]')\n}\n",
+    });
+
+    const result = await toTs();
+
+    expect(result.warnings.filter((w) => w.includes('array-default'))).toEqual([]);
+    const text = await readFile(join(root, 'doc.schema.ts'), 'utf8');
+    expect(text).toContain("f.string().default('a, b')");
+    expect(text).toContain("f.string().default('[x]')");
+  });
+
   row('extends-cross-file-cycle', async () => {
     await project({
       'a.cerial': await extendsFixture('cycle/a.cerial'),

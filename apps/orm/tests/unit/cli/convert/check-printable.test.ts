@@ -29,6 +29,7 @@ describe('LOSSY_CASES', () => {
     expect(LOSSY_CASES.map((entry) => entry.id).sort()).toEqual(
       [
         'loop-built-model',
+        'array-default',
         'helper-built-declaration',
         'shared-field-set',
         'npm-field-set',
@@ -72,7 +73,7 @@ describe('LOSSY_CASES', () => {
         'proto-field-key',
       ].sort(),
     );
-    expect(LOSSY_CASES).toHaveLength(42);
+    expect(LOSSY_CASES).toHaveLength(43);
   });
 
   test('every action is refuse or expand and every entry is filled in', () => {

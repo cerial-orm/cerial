@@ -252,6 +252,7 @@ A package-provided field set is refused rather than expanded. Convert does not l
 | A parsed construct with no builder method | Refused | Refused by name. This is a defect to report, not something to work around. |
 | A `.cerial` key without convert's own derived comment, including one the builder could derive from its relation | Converted | The key is written as a declared field and the relation binds to it with `.field(...)`. Only a key carrying convert's own derived comment becomes a bare relation. |
 | A `.cerial` parent declared after its child, in one file | Converted | The parent is moved above the child, and the run names it. |
+| An array field with a `@default` or `@defaultAlways` value, such as `String[] @default(['a', 'b'])` | Refused | The builder's `.default()` takes one scalar, so the array would be written as a single string. Nothing is written, and the module stays in `.cerial`. |
 | A cycle made purely of `extends` across files | Refused | Refused by name, because no load order of `extends` across those files exists. |
 | A cycle of one `extends` and a relation or reference back to the child | Converted | The back reference is written as a bare name string, which the builder accepts for cyclic graphs. |
 | `@@index` and `@@unique` interleaved on one model, which a builder option object cannot order | Converted | Indexes and uniques are grouped by kind, with a warning naming the model. Only their order changes. |

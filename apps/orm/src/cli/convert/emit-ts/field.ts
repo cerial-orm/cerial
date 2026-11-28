@@ -64,6 +64,8 @@ const ELEMENT_PRIVATE = methodOf(routeOf('modifier.private.tuple-element'));
 const NAMED = 'named';
 const REVERSE = 'reverse';
 
+const ARRAY_DEFAULTS: ReadonlySet<string> = new Set(['@default', '@defaultAlways']);
+
 const FACTORY_ROUTES = new Set(
   Object.values(BUILDER_METHODS).map((row) => (typeof row === 'string' ? row : 'path' in row ? row.path : undefined)),
 );
@@ -237,6 +239,19 @@ export function emitField(field: ASTField, ctx: EmitContext): string {
   }
 
   const placed = placeDecorators(field.decorators, ctx, subject);
+  const arrayDefault =
+    field.isArray &&
+    placed.find(
+      (p) =>
+        ARRAY_DEFAULTS.has(p.entry.name) && typeof p.decorator.value === 'string' && p.decorator.value.startsWith('['),
+    );
+  if (arrayDefault) {
+    refuse(
+      ctx,
+      subject,
+      `array-default: ${arrayDefault.entry.name} holds an array and the builder writes one string, so the field stays in .cerial`,
+    );
+  }
   let factory: string = field.type;
   let args: string[];
   const factoryArg = placed.filter((p) => p.route?.startsWith('f.'));

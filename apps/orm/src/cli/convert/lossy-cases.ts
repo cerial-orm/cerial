@@ -373,6 +373,15 @@ export const LOSSY_CASES: readonly LossyCase[] = [
     comment: null,
   },
   {
+    id: 'array-default',
+    construct: "An array field with a `@default` or `@defaultAlways` value, such as `String[] @default(['a', 'b'])`",
+    direction: 'to-ts',
+    action: 'refuse',
+    reason:
+      "The builder's `.default()` takes one scalar, so the array would be written as a single string and the schema would change. The module stays in `.cerial`.",
+    comment: null,
+  },
+  {
     id: 'extends-cross-file-cycle',
     construct: 'A cycle made purely of `extends` across files',
     direction: 'to-ts',
