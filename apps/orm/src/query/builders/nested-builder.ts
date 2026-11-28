@@ -509,6 +509,9 @@ export function buildCreateWithNestedTransaction(
   // Track the Record field updates we need to make
   const fieldUpdates: Record<string, string> = {};
 
+  // Foreign keys a single connect sets; kept apart so the caller's `data` is never written to
+  const connectedForeignKeys: Record<string, unknown> = {};
+
   // Track reverse relation operations (executed after main record is created)
   const reverseCreates: Array<{
     targetModel: ModelMetadata;
@@ -689,13 +692,13 @@ export function buildCreateWithNestedTransaction(
         const transformedIds = connectIds.map((id) =>
           transformOrValidateRecordId(targetModel.tableName, id, modelIdTypes(targetModel)),
         );
-        data[field.relationInfo.fieldRef] = transformedIds[0];
+        connectedForeignKeys[field.relationInfo.fieldRef] = transformedIds[0];
       }
     }
   }
 
   // Build the main create with field updates
-  const finalData = { ...data };
+  const finalData = { ...data, ...connectedForeignKeys };
   for (const key of Object.keys(fieldUpdates)) {
     delete finalData[key];
   }
