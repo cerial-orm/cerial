@@ -224,15 +224,17 @@ function readDecorator(state: TokenizerState): CerialToken {
     value += current(state);
     advance(state);
 
-    // Read until the closing paren outside quotes. A quote with a partner later in the source holds a
-    // whole string (a ')' inside it does not end the list, a backslash is literal); a lone quote is
-    // a plain character. This is the rule DECORATOR_TOKEN applies.
+    // Read until the closing paren outside quotes, within the line. A quote with a partner later on the
+    // same line holds a whole string (a ')' inside it does not end the list, a backslash is literal); a
+    // lone quote is a plain character. This is the rule the parser's decorator scan applies.
+    const lineEnd = state.source.indexOf('\n', state.position);
+    const limit = lineEnd === -1 ? state.source.length : lineEnd;
     let depth = 1;
-    while (!isEnd(state) && depth > 0) {
+    while (state.position < limit && depth > 0) {
       const ch = current(state);
       if (ch === "'" || ch === '"') {
         const close = state.source.indexOf(ch, state.position + 1);
-        if (close !== -1) {
+        if (close !== -1 && close < limit) {
           while (state.position <= close) {
             value += current(state);
             advance(state);
