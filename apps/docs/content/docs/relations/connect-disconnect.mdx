@@ -145,6 +145,10 @@ Only named records that reference this parent are changed: an ID of a post that 
 
 A required FK cannot be cleared, so unlinking a record that references the parent through one is refused naming the FK field.
 
+:::warning
+`disconnect: true` on the reverse side unlinks **every** record that references this parent. It deletes no records, but each one loses its link. To unlink only some, pass their IDs instead. Prisma accepts `disconnect: true` only on to-one relations, so code ported from Prisma may not expect this; `set: []` is the explicit way to unlink all of them.
+:::
+
 ### Set from the Reverse Side
 
 `set` on the reverse side makes exactly the records you list reference the parent. Records that referenced it and are not listed are unlinked, so the same rules apply: a required FK that would be left without a parent is refused naming the FK field.
