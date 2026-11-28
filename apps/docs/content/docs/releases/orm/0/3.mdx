@@ -3,6 +3,51 @@ title: ORM v0.3.x
 description: Release notes for Cerial ORM v0.3.x.
 ---
 
+## 0.3.1
+
+**SurrealDB compatibility:** 4.0.0 – 4.0.1 | **SDK:** surrealdb 2.2.2
+
+### Security
+
+- Versions 0.1.0, 0.2.0 and 0.3.0 of cerial return a stored `__proto__` key inside a schemaless value as the object's prototype instead of as data; 0.3.1 fixes it.
+
+  When a row holds a `__proto__` key inside an `Any`, `@flexible` or object field, the `stored __proto__ key` became the prototype of the decoded object and vanished from its own keys. A property the data never carried then read as set: `data.isAdmin === true` while `Object.hasOwn(data, 'isAdmin')` was false and `Object.keys(data)` left it out. The effect was the same through `findMany`, `findUnique` and `$raw`. `Object.prototype` itself was never modified, and sized numbers inside such an object stayed wrapped instead of becoming numbers.
+
+  It affects applications that store input from users in one of those fields and later read a property of it by plain access, such as a flag. A stored `__proto__` key is now kept as an own data property, and the decoded object is a plain object. If you cannot upgrade yet, read flags from schemaless values with `Object.hasOwn(data, 'flag')`, or remove `__proto__` keys from user JSON before storing it.
+
+- Corrections to the 0.3.0 Security notes. The 0.3.0 section is unchanged; these two entries replace what it says on these points.
+
+  **Query options were not listed in 0.3.0.** The keys of `select`, the keys and directions of `orderBy`, `limit` and `offset`, the keys of update `data`, the keys of `unset`, and the keys of `data` in `create` on a model with an `@set` field were written into the query text without being checked or quoted. The exported low-level query builders took the same values the same way. A value shaped to end the clause and start a statement ran that statement, such as a `DELETE` against a table the call never named. The generated types rule these values out, so it is reachable where request input is forwarded into those options, such as `orderBy: body.sort`, `limit: req.query.limit` or a request body spread into `data`. Affected: `findMany`, `findFirst`, `findUnique`, `updateMany`, `updateUnique`, `upsert`, `create` and the exported builders. Present in 0.1.0 and 0.2.0.
+
+  0.3.0 fixed this: every key is checked against the model before a query is built, a direction must be `asc` or `desc`, and `limit` and `offset` must be non-negative integers; the exported builders validate the same way. If you forward user input into these options on 0.1.0 or 0.2.0, upgrade; until then allow-list the keys, accept only `asc` and `desc`, and cast `limit` and `offset` to integers before the call.
+
+  **The `@flexible` `orderBy` direction reached 0.1.0 and 0.2.0.** The 0.3.0 entry for the unchecked direction of a flexible sub-key said its reach in a published version was not established, and to treat 0.1.0 and 0.2.0 as exposed. It is established: 0.1.0 and 0.2.0 wrote the direction of every `orderBy` key into the query text unchecked, declared or not.
+
+### Fixed
+
+- A nested create leaves your data object untouched. Before, it rewrote the object you passed in, so reusing the same object for a second call sent the already-transformed shape.
+- A failed cancel in a sync transaction dispose warns. A plain `using` scope cancels without waiting, and a cancel the database refused went unnoticed. The transaction is still marked cancelled at once, and the failure now appears as a `console.warn` message with the database error.
+- A quoted @default ends at its closing quote. A default such as `@default('a) b')` lost everything after the parenthesis and read back as a different value. A quote that never closes is now refused.
+- A // inside a quoted @default stays part of the value. A default such as `"http://x"` lost its tail, so the schema failed or changed meaning.
+- U+2028 and U+2029 in a @default are kept. A default holding a line or paragraph separator was dropped silently from the migration, for `@default` and `@defaultAlways`.
+- Unterminated strings, comments and decorators in format are now reported, and `cerial format` refuses the file. Before, it wrote back a truncated schema.
+- A trailing comment after a closing brace of a model, object, tuple or enum is kept by `cerial format`. Before, it was dropped.
+- Comments inside enums, and after the last field of a model, stay where you wrote them when formatted. Before, they moved to the opening line of the block.
+- An inheritance cycle now throws and names the models that form it when inheritance is resolved directly. Before, one side's fields were silently dropped. The CLI already refused such a schema.
+- Quoted literal variants and defaults read back without migration drift. A literal variant or default holding a single quote showed permanent drift in `migrate status`. After upgrading, status reports in sync, and auto mode re-runs one definition with no change to your data.
+- The uuidDecorator in the model registry is now written, so an omitted `@uuid` sub-field, including one inside a tuple element object, is generated at the declared uuid version.
+- A sub-select on an array of tuples applies to every entry. Before, the index applied to the array itself, so the result was wrong at runtime. The generated type now matches: an array of the narrowed tuple.
+- An array @default in convert --to ts is reported as lossy and refused, so the module stays in `.cerial`. Before, `String[] @default(['a', 'b'])` was written as a single string. See [Convert](/cli/convert).
+- The output folder in generate refusals is escaped. A path holding a line break, control character or bidi override could forge extra lines in the message; those characters now show visibly.
+
+### Changed
+
+- The relations page now warns that `disconnect: true` on the reverse side of a relation unlinks every record that references the parent. See [Connect and disconnect](/relations/connect-disconnect).
+
+### Known limitations
+
+- Three dependencies are held below their latest release. `typescript` stays on 5.9.3 in `apps/orm` because 5.9 is the peer floor (>=5.9.3), and the ORM is tested against both 5.9 and 7. The VS Code extension keeps `@types/vscode` at 1.108.1 because its `engines.vscode` is ^1.108.0 and raising either drops older editors, and `mocha` at 11.8.0 because `@vscode/test-cli` 0.0.15 depends on mocha ^11.7.6. None of these affect the packages you install.
+
 ## 0.3.0
 
 **SurrealDB compatibility:** 4.0.0 | **SDK:** surrealdb 2.2.2
