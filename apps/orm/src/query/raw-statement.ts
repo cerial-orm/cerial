@@ -5,6 +5,7 @@
 import { BoundQuery, type Surreal } from 'surrealdb';
 import { compileFragment, createCompileContext } from './compile';
 import type { CompiledQuery } from './compile/types';
+import { normalizeDecodedPrototypes } from './mappers/normalize-decoded';
 
 /**
  * Compile a fragment into a statement. A string, a plain object or an unbranded value is refused here,
@@ -25,5 +26,5 @@ export async function executeRawStatement<T = unknown>(db: Surreal, query: Compi
   const last = results.at(-1);
   if (last === undefined) return [];
 
-  return (Array.isArray(last) ? last : [last]) as T[];
+  return normalizeDecodedPrototypes(Array.isArray(last) ? last : [last]) as T[];
 }

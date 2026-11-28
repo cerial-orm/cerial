@@ -16,6 +16,7 @@ import { CerialDuration } from '../../utils/cerial-duration';
 import { CerialGeometry } from '../../utils/cerial-geometry';
 import { CerialId } from '../../utils/cerial-id';
 import { CerialUuid } from '../../utils/cerial-uuid';
+import { normalizeDecodedPrototypes, setOwnKey } from './normalize-decoded';
 
 /** Check if value is a RecordId instance */
 function isRecordId(value: unknown): value is RecordId {
@@ -233,7 +234,7 @@ function processNestedValue(value: unknown): unknown {
       } else {
         // The driver hands back NONE as an explicit undefined for a projected to-one include whose
         // filter excluded the row; the top level reads that as null, so the nested level must too
-        result[key] = val === undefined ? null : processNestedValue(val);
+        setOwnKey(result, key, val === undefined ? null : processNestedValue(val));
       }
     }
 
@@ -255,7 +256,7 @@ function mapObjectRecord(obj: Record<string, unknown>, objectInfo: ObjectFieldMe
 
     if (!field) {
       // Unknown field - pass through (might be extra SurrealDB data)
-      result[key] = value;
+      setOwnKey(result, key, value);
       continue;
     }
 
@@ -342,7 +343,7 @@ export function mapRecord(
   const result: Record<string, unknown> = {};
 
   // First, map fields that are present in the record
-  for (const [key, value] of Object.entries(record)) {
+  for (const [key, value] of Object.entries(normalizeDecodedPrototypes(record) as Record<string, unknown>)) {
     if (key === 'id') {
       // Handle both RecordId objects and string IDs - convert to CerialId
       if (isRecordId(value)) {
@@ -415,7 +416,7 @@ export function mapRecord(
     } else {
       // Field not in schema - might be an included relation
       // Process nested objects to transform ids to CerialId
-      result[key] = processNestedValue(value);
+      setOwnKey(result, key, processNestedValue(value));
     }
   }
 
@@ -465,7 +466,8 @@ export function mapSingleResult<T>(result: unknown, model: ModelMetadata, select
  * (`SELECT VALUE name`, `RETURN 1`) passes through, where `mapResult` would drop it.
  */
 export function mapRawResult<T>(rows: unknown[], model: ModelMetadata): T[] {
-  return rows.map((row) => {
+  return rows.map((decoded) => {
+    const row = normalizeDecodedPrototypes(decoded);
     // Plain objects only: a RecordId, Date or Decimal from `SELECT VALUE` is a value, not a row
     if (!row || Object.getPrototypeOf(row) !== Object.prototype) return row;
 
